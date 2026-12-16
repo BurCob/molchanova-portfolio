@@ -55,6 +55,7 @@ try {
     'property="og:image"',
     'name="twitter:card"',
     "application/ld+json",
+    '<meta name="google-site-verification" content="xrk5eah1n8Mmz3a02yeIOys6JwjZaX54EqKz7UN-G9g" />',
     "Тетяна Молчанова",
     "Обрані проєкти",
     "Чим я можу",
