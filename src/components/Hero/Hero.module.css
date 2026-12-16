@@ -412,24 +412,30 @@
    Without JavaScript the attribute is absent, so the original photo stays. */
 html[data-collage="motion"] .portraitStill {
   opacity: 0;
-  /* Swap to the original photo once every piece has landed. 3780ms matches
+  /* Swap to the original photo once every piece has landed. 2940ms matches
      ASSEMBLY_SETTLE_MS. Pieces hide so they cannot tint the transparent file. */
-  animation: settlePortrait 1ms linear 3780ms forwards;
+  animation: settlePortrait 1ms linear 2940ms forwards;
 }
 
 html[data-collage="motion"] .pieces {
   display: block;
-  animation: hidePieces 3780ms linear forwards;
+  animation: hidePieces 2940ms linear forwards;
 }
 
-html[data-collage="motion"] .piece {
+html[data-collage="motion"] .piece[data-assemble="in"] {
   animation: collageIn var(--duration) cubic-bezier(0.22, 1, 0.36, 1) var(--delay) both;
+}
+
+html[data-collage="motion"] .piece[data-assemble="no"] {
+  animation: none;
+  opacity: 0;
 }
 
 /* The living scrap paints above the photo. The photo keeps a hole of the same
    shape, so the scrap does not appear twice while it sways. */
-.piece[data-living="on"] {
+html[data-collage="motion"] .piece[data-living="on"] {
   visibility: visible;
+  opacity: 1;
   z-index: 2;
 }
 

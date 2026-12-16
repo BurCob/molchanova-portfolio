@@ -25,33 +25,36 @@ interface CollagePiece {
   dy: string;
   delay: string;
   duration: string;
+  /** False for scraps that are already part of the portrait, so she never arrives with holes. */
+  assemble: boolean;
   /** Centroid of the artwork, so a sway turns around the scrap rather than the portrait. */
   origin: { mobile: string; tablet: string; desktop: string };
 }
 
 // Back to front. Arrival order is the delay, not this paint order.
 // Named entrances are 340ms apart and 400ms long, so each one has landed
-// (ease-out) before the next starts. The whole assembly ends just before 3.8s.
-// Keep this in step with --settle in Hero.module.css.
+// (ease-out) before the next starts. The portrait carries the orange bar,
+// floral scrap, and dotted triangle, so those do not arrive again on top.
+// Keep ASSEMBLY_SETTLE_MS in step with the hide/settle duration in Hero.module.css.
 const collagePieces: readonly CollagePiece[] = [
-  { id: "yellow", dx: "-9%", dy: "-8%", delay: "0ms", duration: "400ms", origin: { mobile: "29% 28%", tablet: "35% 27%", desktop: "32% 37%" } },
-  { id: "burgundy", dx: "10%", dy: "-6%", delay: "340ms", duration: "400ms", origin: { mobile: "76% 32%", tablet: "62% 32%", desktop: "77% 40%" } },
-  { id: "burgundyBottom", dx: "-4%", dy: "9%", delay: "400ms", duration: "380ms", origin: { mobile: "32% 95%", tablet: "35% 85%", desktop: "43% 95%" } },
-  { id: "green", dx: "-10%", dy: "5%", delay: "680ms", duration: "400ms", origin: { mobile: "18% 60%", tablet: "26% 51%", desktop: "24% 66%" } },
-  { id: "stripes", dx: "-7%", dy: "11%", delay: "1020ms", duration: "400ms", origin: { mobile: "12% 81%", tablet: "18% 69%", desktop: "19% 91%" } },
-  { id: "orbitBottom", dx: "-5%", dy: "7%", delay: "3120ms", duration: "360ms", origin: { mobile: "44% 72%", tablet: "11% 64%", desktop: "71% 91%" } },
-  { id: "orbitSide", dx: "7%", dy: "2%", delay: "2920ms", duration: "360ms", origin: { mobile: "94% 34%", tablet: "83% 32%", desktop: "91% 43%" } },
-  { id: "orbitTop", dx: "-6%", dy: "-7%", delay: "2720ms", duration: "360ms", origin: { mobile: "31% 18%", tablet: "32% 17%", desktop: "33% 24%" } },
-  { id: "woman", dx: "0%", dy: "4%", delay: "1360ms", duration: "420ms", origin: { mobile: "49% 67%", tablet: "57% 70%", desktop: "52% 68%" } },
-  { id: "orangeBar", dx: "-12%", dy: "0%", delay: "1700ms", duration: "400ms", origin: { mobile: "25% 46%", tablet: "34% 45%", desktop: "31% 50%" } },
-  { id: "orangeRight", dx: "10%", dy: "3%", delay: "1760ms", duration: "380ms", origin: { mobile: "81% 50%", tablet: "78% 53%", desktop: "80% 58%" } },
-  { id: "dotted", dx: "8%", dy: "-7%", delay: "2040ms", duration: "400ms", origin: { mobile: "65% 47%", tablet: "73% 51%", desktop: "64% 48%" } },
-  { id: "floral", dx: "9%", dy: "6%", delay: "2380ms", duration: "400ms", origin: { mobile: "81% 59%", tablet: "88% 63%", desktop: "78% 61%" } },
-  { id: "torn", dx: "2%", dy: "7%", delay: "1430ms", duration: "360ms", origin: { mobile: "58% 73%", tablet: "68% 74%", desktop: "58% 76%" } },
-  { id: "whiteLine", dx: "4%", dy: "-3%", delay: "3320ms", duration: "360ms", origin: { mobile: "66% 48%", tablet: "37% 60%", desktop: "55% 53%" } },
+  { id: "yellow", dx: "-9%", dy: "-8%", delay: "0ms", duration: "400ms", assemble: true, origin: { mobile: "29% 28%", tablet: "35% 27%", desktop: "32% 37%" } },
+  { id: "burgundy", dx: "10%", dy: "-6%", delay: "340ms", duration: "400ms", assemble: true, origin: { mobile: "76% 32%", tablet: "62% 32%", desktop: "77% 40%" } },
+  { id: "burgundyBottom", dx: "-4%", dy: "9%", delay: "400ms", duration: "380ms", assemble: true, origin: { mobile: "32% 95%", tablet: "35% 85%", desktop: "43% 95%" } },
+  { id: "green", dx: "-10%", dy: "5%", delay: "680ms", duration: "400ms", assemble: true, origin: { mobile: "18% 60%", tablet: "26% 51%", desktop: "24% 66%" } },
+  { id: "stripes", dx: "-7%", dy: "11%", delay: "1020ms", duration: "400ms", assemble: true, origin: { mobile: "12% 81%", tablet: "18% 69%", desktop: "19% 91%" } },
+  { id: "orbitBottom", dx: "-5%", dy: "7%", delay: "2260ms", duration: "360ms", assemble: true, origin: { mobile: "44% 72%", tablet: "11% 64%", desktop: "71% 91%" } },
+  { id: "orbitSide", dx: "7%", dy: "2%", delay: "2060ms", duration: "360ms", assemble: true, origin: { mobile: "94% 34%", tablet: "83% 32%", desktop: "91% 43%" } },
+  { id: "orbitTop", dx: "-6%", dy: "-7%", delay: "1860ms", duration: "360ms", assemble: true, origin: { mobile: "31% 18%", tablet: "32% 17%", desktop: "33% 24%" } },
+  { id: "woman", dx: "0%", dy: "4%", delay: "1360ms", duration: "420ms", assemble: true, origin: { mobile: "49% 67%", tablet: "57% 70%", desktop: "52% 68%" } },
+  { id: "orangeBar", dx: "0%", dy: "0%", delay: "0ms", duration: "1ms", assemble: false, origin: { mobile: "25% 46%", tablet: "34% 45%", desktop: "31% 50%" } },
+  { id: "orangeRight", dx: "0%", dy: "0%", delay: "0ms", duration: "1ms", assemble: false, origin: { mobile: "81% 50%", tablet: "78% 53%", desktop: "80% 58%" } },
+  { id: "dotted", dx: "0%", dy: "0%", delay: "0ms", duration: "1ms", assemble: false, origin: { mobile: "65% 47%", tablet: "73% 51%", desktop: "64% 48%" } },
+  { id: "floral", dx: "0%", dy: "0%", delay: "0ms", duration: "1ms", assemble: false, origin: { mobile: "81% 59%", tablet: "88% 63%", desktop: "78% 61%" } },
+  { id: "torn", dx: "0%", dy: "0%", delay: "0ms", duration: "1ms", assemble: false, origin: { mobile: "58% 73%", tablet: "68% 74%", desktop: "58% 76%" } },
+  { id: "whiteLine", dx: "4%", dy: "-3%", delay: "2460ms", duration: "360ms", assemble: true, origin: { mobile: "66% 48%", tablet: "37% 60%", desktop: "55% 53%" } },
 ];
 
-const ASSEMBLY_SETTLE_MS = 3780;
+const ASSEMBLY_SETTLE_MS = 2940;
 
 interface IdleMotion {
   id: string;
@@ -191,6 +194,7 @@ function pieceStyle(piece: CollagePiece): CSSProperties {
     "--dy": piece.dy,
     "--delay": piece.delay,
     "--duration": piece.duration,
+    "--assemble": piece.assemble ? "in" : "no",
     "--origin-mobile": piece.origin.mobile,
     "--origin-tablet": piece.origin.tablet,
     "--origin-desktop": piece.origin.desktop,
@@ -334,6 +338,7 @@ export default function Hero() {
                   key={piece.id}
                   className={styles.piece}
                   data-piece={piece.id}
+                  data-assemble={piece.assemble ? "in" : "no"}
                   style={pieceStyle(piece)}
                 />
               ))}

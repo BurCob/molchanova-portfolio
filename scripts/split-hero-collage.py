@@ -469,6 +469,18 @@ def join_orange_corridor(pieces: dict[str, np.ndarray], width: int) -> None:
                 ays, axs, bys, bxs = bys, bxs, ays, axs
             y0 = max(int(ays.min()), int(bys.min()))
             y1 = min(int(ays.max()), int(bys.max()))
+            # Two bands of the same bar can miss each other on every row when
+            # one sits above the other. Bridge that stack when the gap is short.
+            if y1 < y0:
+                if float(ays.mean()) > float(bys.mean()):
+                    ays, axs, bys, bxs = bys, bxs, ays, axs
+                gap = int(bys.min()) - int(ays.max())
+                overlap = min(int(axs.max()), int(bxs.max())) - max(int(axs.min()), int(bxs.min()))
+                if 0 < gap <= int(width * 0.09) and overlap > max_gap:
+                    x0 = max(int(axs.min()), int(bxs.min()))
+                    x1 = min(int(axs.max()), int(bxs.max()))
+                    corridor[int(ays.max()) : int(bys.min()) + 1, x0 : x1 + 1] = True
+                continue
             if y1 - y0 < 8:
                 continue
             gaps: dict[int, tuple[int, int, int]] = {}
@@ -507,6 +519,113 @@ def join_orange_corridor(pieces: dict[str, np.ndarray], width: int) -> None:
         pieces["woman"] &= ~corridor
 
 
+def _fit_circle(xs: np.ndarray, ys: np.ndarray) -> tuple[float, float, float] | None:
+    if xs.size < 40:
+        return None
+    design = np.c_[2 * xs.astype(float), 2 * ys.astype(float), np.ones(xs.size)]
+    target = xs.astype(float) ** 2 + ys.astype(float) ** 2
+    if xs.size > 3000:
+        sample = np.linspace(0, xs.size - 1, 3000).astype(int)
+        design, target = design[sample], target[sample]
+    cx, cy, constant = np.linalg.lstsq(design, target, rcond=None)[0]
+    radius = float(np.sqrt(max(0.0, constant + cx * cx + cy * cy)))
+    if radius < 8:
+        return None
+    return float(cx), float(cy), radius
+
+
+def _outer_edge(mask: np.ndarray, transparent: np.ndarray) -> np.ndarray:
+    edge = mask & ~ndimage.binary_erosion(mask, border_value=0)
+    return edge & ndimage.binary_dilation(transparent, iterations=2)
+
+
+def _disk(shape: tuple[int, int], circle: tuple[float, float, float]) -> np.ndarray:
+    height, width = shape
+    yy, xx = np.ogrid[:height, :width]
+    cx, cy, radius = circle
+    return (xx - cx) ** 2 + (yy - cy) ** 2 <= radius ** 2
+
+
+def finish_visible_shapes(
+    image: np.ndarray,
+    pieces: dict[str, np.ndarray],
+) -> tuple[dict[str, np.ndarray], np.ndarray]:
+    """Make the early shapes read as whole objects, and keep the portrait solid.
+
+    Yellow and burgundy are only the scraps that stick out past the woman, so
+    alone they look shattered. The sprite is filled out to the circle those
+    scraps belong to. Pixels hidden behind her stay in front once she arrives.
+    The little flower rides with the floral scrap. The portrait keeps the
+    orange bar, floral scrap, and dotted triangle, so it never has paper holes.
+    """
+    alpha = image[:, :, 3]
+    transparent = ndimage.binary_dilation(alpha == 0, iterations=2)
+    opaque = alpha > 16
+    underpaint: dict[str, np.ndarray] = {}
+    empty = np.zeros(alpha.shape, dtype=bool)
+
+    # The flower drawn on the burgundy circle is part of the floral scrap.
+    labeled, count = ndimage.label(pieces["burgundy"])
+    if count:
+        counts = np.bincount(labeled.ravel())
+        flower = np.zeros_like(pieces["burgundy"])
+        for index in range(1, count + 1):
+            if 80 <= counts[index] <= 8000:
+                flower[labeled == index] = True
+        if flower.any():
+            pieces["burgundy"] &= ~flower
+            pieces["floral"] |= flower
+
+    for name in ("yellow", "burgundy"):
+        mask = pieces[name]
+        labeled, count = ndimage.label(mask)
+        if count == 0:
+            continue
+        counts = np.bincount(labeled.ravel())
+        main_index = int(counts[1:].argmax()) + 1
+        edge = _outer_edge(labeled == main_index, transparent)
+        ys, xs = np.where(edge)
+        circle = _fit_circle(xs, ys)
+        if circle is None:
+            continue
+        disk = _disk(mask.shape, circle)
+        # A chunk that does not lie on this circle arrives with the portrait,
+        # instead of floating beside a broken disk.
+        stray = np.zeros_like(mask)
+        for index in range(1, count + 1):
+            if counts[index] < 80 or index == main_index:
+                continue
+            component = labeled == index
+            if float((component & disk).sum()) / float(counts[index]) < 0.45:
+                stray |= component
+        if stray.any():
+            pieces[name] &= ~stray
+            pieces["woman"] |= stray
+        # A tail that hangs off the fitted circle arrives with the portrait,
+        # so the early shape is one disk rather than a disk with a shard.
+        overhang = pieces[name] & ~ndimage.binary_dilation(disk, iterations=4)
+        labeled_over, over_count = ndimage.label(overhang)
+        if over_count:
+            over_counts = np.bincount(labeled_over.ravel())
+            hanging = np.zeros_like(overhang)
+            for index in range(1, over_count + 1):
+                if over_counts[index] >= 30:
+                    hanging[labeled_over == index] = True
+            if hanging.any():
+                pieces[name] &= ~hanging
+                pieces["woman"] |= hanging
+        # Fill the circle where another piece currently covers it. Empty paper
+        # outside the original artwork stays empty.
+        underpaint[name] = disk & opaque & ~pieces[name]
+
+    # These sit on the portrait. The portrait sprite carries them so she never
+    # shows a paper hole, but the masks stay unique so the stacked source matches.
+    carry = empty.copy()
+    for name in ("orangeBar", "orangeRight", "dotted", "floral", "torn"):
+        carry |= pieces[name]
+    return underpaint, carry
+
+
 def raster_piece(
     image: np.ndarray,
     mask: np.ndarray,
@@ -524,12 +643,18 @@ def raster_piece(
     flat = image[:, :, :3].astype(np.float32) * cover[..., None] + PAPER * (1.0 - cover[..., None])
     keep = mask & (alpha >= min_alpha)
     if fill is not None and fill.any():
-        # The bridge is hidden hair in the source, so paint it with the bar color.
+        # The restored part of a circle is hidden behind the portrait. Paint it
+        # in the shape color, and cover the old cut edge so it does not leave a seam.
         ink = flat[mask & (alpha >= min_alpha)]
         if ink.size:
             color = np.median(ink, axis=0)
-            flat[fill] = color
-            keep = keep | fill
+            # Recolor the disk interior. The old crescent's torn edge would
+            # otherwise sit inside the completed circle as a floating shard.
+            # A thin outer rim keeps the paper edge.
+            body = keep | fill
+            rim = body & ~ndimage.binary_erosion(body, border_value=0, iterations=5)
+            flat[body & ~rim] = color
+            keep = body
     sprite = np.zeros_like(image)
     sprite[:, :, :3] = np.clip(flat, 0, 255).astype(np.uint8)
     sprite[:, :, 3] = np.where(keep, 255, 0)
@@ -653,13 +778,15 @@ def main() -> None:
     for crop in CROPS:
         source = HERO / f"portrait-{crop}@2x.webp"
         image, pieces = segment(source)
+        underpaint, portrait_carry = finish_visible_shapes(image, pieces)
         print(f"\n{crop} {image.shape[1]}x{image.shape[0]}")
         for name in PIECE_ORDER:
             print(f"  {name:16} {int(pieces[name].sum()):7d}")
         diff_report(image, pieces, "tight")
         for name in PIECE_ORDER:
             min_alpha = 48 if name in {"whiteLine", "orbitTop", "orbitSide", "orbitBottom"} else 200
-            sprite = raster_piece(image, pieces[name], None, min_alpha)
+            mask = pieces[name] | portrait_carry if name == "woman" else pieces[name]
+            sprite = raster_piece(image, mask, underpaint.get(name), min_alpha)
             save_sprite(sprite, args.out / f"{crop}-{name}.webp")
             kept = int((sprite[:, :, 3] == 255).sum())
             print(f"    sprite {name:16} {kept:7d}")
