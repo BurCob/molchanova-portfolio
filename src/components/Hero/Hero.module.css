@@ -131,12 +131,14 @@
 }
 
 /* The plate under a moving scrap. It stays put while the scrap sways, so the
-   opening shows the collage behind the scrap instead of the page color. */
+   opening shows the collage behind the scrap instead of the page color.
+   It sits above the settled photo and stays hidden until that scrap moves. */
 .ground {
   display: none;
+  visibility: hidden;
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   background-image: var(--ground-mobile);
   background-repeat: no-repeat;
   background-size: 100% 100%;
@@ -207,8 +209,10 @@
 }
 
 @keyframes collageIn {
+  /* Opaque for the whole move. A fade paints the portrait, and the scraps
+     she carries, as a ghost over the shapes that are already there. */
   from {
-    opacity: 0;
+    opacity: 1;
     transform: translate3d(var(--dx), var(--dy), 0);
   }
 
@@ -444,23 +448,26 @@ html[data-collage="motion"] .pieces {
 }
 
 html[data-collage="motion"] .piece[data-assemble="in"] {
-  animation: collageIn var(--duration) cubic-bezier(0.22, 1, 0.36, 1) var(--delay) both;
+  opacity: 0;
+  animation: collageIn var(--duration) cubic-bezier(0.22, 1, 0.36, 1) var(--delay) forwards;
 }
 
 html[data-collage="motion"] .piece[data-assemble="no"] {
   animation: none;
   opacity: 0;
+  visibility: hidden;
 }
 
 /* The living scrap paints above the photo and above its behind-plate. */
 html[data-collage="motion"] .piece[data-living="on"] {
   visibility: visible;
   opacity: 1;
-  z-index: 2;
+  z-index: 3;
 }
 
 .portrait[data-idle] .ground {
   display: block;
+  visibility: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -472,6 +479,7 @@ html[data-collage="motion"] .piece[data-living="on"] {
   .pieces,
   .portrait .ground {
     display: none;
+    visibility: hidden;
   }
 
   .projectsLink {

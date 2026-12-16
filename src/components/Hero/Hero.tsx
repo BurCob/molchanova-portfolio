@@ -64,8 +64,9 @@ interface IdleMotion {
 }
 
 // One scrap at a time, after the original photo is back. Pauses are longer than the moves.
-// The orange bar and the thin lines stay still. The face shows through the gel,
-// and a moved line leaves a second line in the hair, so a hole would be the alternative.
+// The orange bar, the thin lines, and the striped semicircle stay still. The face
+// shows through the gel, a moved line leaves a second line in the hair, and the
+// torn edge of the stripes sits on a soft blend, so moving it leaves a pale rim.
 const idleMotions: readonly IdleMotion[] = [
   {
     id: "floral",
@@ -75,16 +76,6 @@ const idleMotions: readonly IdleMotion[] = [
       { transform: "none", offset: 0 },
       { transform: "rotate(-1.15deg) translate3d(0.45%, -0.35%, 0)", offset: 0.38 },
       { transform: "rotate(0.9deg) translate3d(-0.35%, 0.4%, 0)", offset: 0.72 },
-      { transform: "none", offset: 1 },
-    ],
-  },
-  {
-    id: "stripes",
-    duration: 1800,
-    pauseAfter: 2600,
-    keyframes: [
-      { transform: "none", offset: 0 },
-      { transform: "rotate(1deg) translate3d(-0.4%, 0.55%, 0)", offset: 0.5 },
       { transform: "none", offset: 1 },
     ],
   },

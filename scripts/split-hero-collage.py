@@ -584,13 +584,11 @@ def _complete_green(image: np.ndarray, pieces: dict[str, np.ndarray]) -> np.ndar
     return hull_mask & ~green & occluders & (image[:, :, 3] > 16)
 
 
-# Scraps that keep moving after the photo is back. Each one needs a plate of
-# whatever sits behind it. The orange bar and the thin lines are left still:
-# the face shows through the gel, and a moved line leaves a second line in the hair.
-IDLE_PIECES = (
-    "floral",
-    "stripes",
-)
+# The floral scrap keeps moving after the photo is back, so it needs a plate of
+# the color behind it. The orange bar, the thin lines, and the stripes stay still:
+# the face shows through the gel, a moved line doubles in the hair, and the torn
+# stripe edge is a soft blend that turns into a pale rim when it moves.
+IDLE_PIECES = ("floral",)
 
 
 def visible_rgb(image: np.ndarray) -> np.ndarray:
@@ -605,13 +603,13 @@ def build_ground(
     pieces: dict[str, np.ndarray],
     name: str,
     footprint: np.ndarray,
+    halo: int = 0,
 ) -> np.ndarray:
     """The opening this scrap leaves, filled by whatever is actually behind it.
 
-    Sampling skips scraps painted in front of this one, so a neighbor that
-    overlaps the edge is not copied into the opening. Only the opening is
-    opaque. The real photo stays everywhere else, and the sprite covers the
-    plate while the scrap is at rest.
+    Sampling skips scraps painted in front of this one, and the pale blend
+    just outside the torn edge. Only the opening is opaque. The sprite covers
+    the plate while the scrap is at rest.
     """
     visible = visible_rgb(image)
     front = np.zeros(footprint.shape, dtype=bool)
@@ -622,9 +620,12 @@ def build_ground(
             continue
         if not passed:
             front |= pieces[other]
-    behind = ~footprint & ~front
+    exclude = footprint
+    if halo > 0:
+        exclude = ndimage.binary_dilation(footprint, iterations=halo)
+    behind = ~exclude & ~front & (image[:, :, 3] > 16)
     if int(behind.sum()) < 100:
-        behind = ~footprint
+        behind = ~exclude
     _, indices = ndimage.distance_transform_edt(~behind, return_indices=True)
     sampled = visible[indices[0], indices[1]]
     plate = np.zeros((*footprint.shape, 4), dtype=np.uint8)
@@ -883,7 +884,8 @@ def main() -> None:
             print(f"    sprite {name:16} {kept:7d}")
             if name in IDLE_PIECES:
                 footprint = pieces[name] & (image[:, :, 3] >= min_alpha)
-                ground = build_ground(image, pieces, name, footprint)
+                halo = max(3, round(8 * image.shape[1] / 1684))
+                ground = build_ground(image, pieces, name, footprint, halo)
                 Image.fromarray(ground, mode="RGBA").save(
                     args.out / f"{crop}-ground-{name}.webp",
                     format="WEBP",
