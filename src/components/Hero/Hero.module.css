@@ -131,26 +131,11 @@
 }
 
 .piece {
-  --mask: var(--mask-mobile);
-
   position: absolute;
   inset: 0;
-  background-image: image-set(
-    url("../../assets/images/hero/portrait-mobile.webp") 1x,
-    url("../../assets/images/hero/portrait-mobile@2x.webp") 2x
-  );
+  background-image: var(--piece-mobile);
   background-repeat: no-repeat;
   background-size: 100% 100%;
-  -webkit-mask-image: var(--mask);
-  mask-image: var(--mask);
-  -webkit-mask-mode: alpha;
-  mask-mode: alpha;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-position: center;
-  mask-position: center;
 }
 
 /* Actions */
@@ -306,11 +291,7 @@
   }
 
   .piece {
-    --mask: var(--mask-tablet);
-    background-image: image-set(
-      url("../../assets/images/hero/portrait-tablet.webp") 1x,
-      url("../../assets/images/hero/portrait-tablet@2x.webp") 2x
-    );
+    background-image: var(--piece-tablet);
   }
 
   .copy {
@@ -401,11 +382,7 @@
   }
 
   .piece {
-    --mask: var(--mask-desktop);
-    background-image: image-set(
-      url("../../assets/images/hero/portrait-desktop.webp") 1x,
-      url("../../assets/images/hero/portrait-desktop@2x.webp") 2x
-    );
+    background-image: var(--piece-desktop);
   }
 
   .actions {

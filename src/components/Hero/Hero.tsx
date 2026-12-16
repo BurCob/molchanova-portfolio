@@ -13,7 +13,7 @@ import portraitDesktop2x from "../../assets/images/hero/portrait-desktop@2x.webp
 
 import styles from "./Hero.module.css";
 
-const maskModules = import.meta.glob("../../assets/images/hero/masks/*.webp", {
+const pieceModules = import.meta.glob("../../assets/images/hero/pieces/*.webp", {
   eager: true,
   import: "default",
   query: "?url",
@@ -46,9 +46,9 @@ const collagePieces: readonly CollagePiece[] = [
   { id: "whiteLine", dx: "3%", dy: "-2%", delay: "720ms", duration: "1000ms" },
 ];
 
-function maskUrl(crop: string, piece: string) {
+function pieceUrl(crop: string, piece: string) {
   const fileName = `${crop}-${piece}.webp`;
-  const match = Object.entries(maskModules).find(([path]) => path.endsWith(`/${fileName}`));
+  const match = Object.entries(pieceModules).find(([path]) => path.endsWith(`/${fileName}`));
   return match?.[1] ?? "";
 }
 
@@ -58,9 +58,9 @@ function pieceStyle(piece: CollagePiece): CSSProperties {
     "--dy": piece.dy,
     "--delay": piece.delay,
     "--duration": piece.duration,
-    "--mask-mobile": `url("${maskUrl("mobile", piece.id)}")`,
-    "--mask-tablet": `url("${maskUrl("tablet", piece.id)}")`,
-    "--mask-desktop": `url("${maskUrl("desktop", piece.id)}")`,
+    "--piece-mobile": `url("${pieceUrl("mobile", piece.id)}")`,
+    "--piece-tablet": `url("${pieceUrl("tablet", piece.id)}")`,
+    "--piece-desktop": `url("${pieceUrl("desktop", piece.id)}")`,
   } as CSSProperties;
 }
 

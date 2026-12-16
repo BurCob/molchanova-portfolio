@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Cut the flattened hero collage into non-overlapping piece masks.
+"""Cut the flattened hero collage into opaque piece sprites.
 
-No layered source files exist in git, so each piece is a mask over the
-existing portrait pixels (desktop, tablet, and mobile @2x). Stacking the
-masks recreates that portrait exactly: every opaque pixel belongs to one
-piece, and pieces are dilated by a pixel so CSS scaling cannot open a seam.
-Overlapping fringe pixels sample the same source image, so the settled frame
-still matches.
+No layered source files exist in git, so each piece is cut from the existing
+portrait pixels (desktop, tablet, and mobile @2x). Every visible pixel belongs
+to one piece, and stacking those masks reproduces the file exactly. The
+sprites flatten each piece onto the paper color and store it at full opacity,
+so a CSS fade does not paint a pale fringe around the artwork. The settled
+page swaps back to the original portrait.
 
 Requires Pillow, numpy, and scipy (used to generate assets, not at runtime).
 """
@@ -147,6 +147,7 @@ def segment(path: Path) -> tuple[np.ndarray, dict[str, np.ndarray]]:
     orange = pure_orange | face_orange
     orange_right = orange & (cols > width * 0.68)
     orange_bar = orange & ~orange_right
+    orange_bar, orange_right = split_orange_bar(orange_bar, orange_right, width)
 
     yellow = opaque & (red > 135) & (green_ch > 80) & (blue < 115) & ((green_ch - blue) > 30) & (
         (red - green_ch) > 0
@@ -157,6 +158,22 @@ def segment(path: Path) -> tuple[np.ndarray, dict[str, np.ndarray]]:
         lambda area, cx, cy, *_: area > area_floor(500) and cx < width * 0.5 and cy < height * 0.5,
         limit=1,
     )
+    # The bottom of the yellow circle matches the eye-bar color test on desktop
+    # and would otherwise travel with the bar. A thin ink line splits that
+    # bottom from the rest of the circle, so close across a few pixels.
+    yellow_colored = (
+        opaque
+        & (red > 230)
+        & (green_ch > 145)
+        & (blue < 30)
+        & ((green_ch.astype(np.int16) - blue) > 110)
+    )
+    if yellow.any() and yellow_colored.any():
+        body = ndimage.binary_closing(yellow | yellow_colored, iterations=8)
+        body = largest(body, 1, area_floor(400)) & opaque
+        yellow = yellow | (body & yellow_colored) | (body & orange_bar & yellow_colored)
+        orange_bar = orange_bar & ~yellow
+        orange_right = orange_right & ~yellow
 
     burgundy = opaque & (red > 75) & (red < 205) & (green_ch < 110) & (blue < 130) & (
         (red - green_ch) > 48
@@ -386,6 +403,8 @@ def segment(path: Path) -> tuple[np.ndarray, dict[str, np.ndarray]]:
             pieces[name] |= fringe & near_enough & (nearest == index)
         pieces["woman"] |= fringe & ~near_enough
 
+    join_orange_corridor(pieces, width)
+
     covered = np.zeros(opaque.shape, dtype=bool)
     for mask in pieces.values():
         covered |= mask
@@ -393,6 +412,139 @@ def segment(path: Path) -> tuple[np.ndarray, dict[str, np.ndarray]]:
     if missing:
         raise SystemExit(f"{path.name}: {missing} visible pixels were not assigned")
     return image, pieces
+
+
+def split_orange_bar(
+    orange_bar: np.ndarray,
+    orange_right: np.ndarray,
+    width: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Keep the eye on the bar. Only the far-right wedge is a separate scrap."""
+    labeled, count = ndimage.label(orange_bar)
+    if count == 0:
+        return orange_bar, orange_right
+    counts = np.bincount(labeled.ravel())
+    kept = np.zeros_like(orange_bar)
+    moved = np.zeros_like(orange_bar)
+    for index in range(1, count + 1):
+        if counts[index] < 40:
+            continue
+        ys, xs = np.where(labeled == index)
+        if float(xs.mean()) > width * 0.62:
+            moved[labeled == index] = True
+        else:
+            kept[labeled == index] = True
+    return kept, orange_right | moved
+
+
+# Page background the semi-transparent shape pixels were designed to sit on.
+PAPER = np.array([247, 244, 238], dtype=np.float32)
+
+
+def join_orange_corridor(pieces: dict[str, np.ndarray], width: int) -> None:
+    """Give the bar the real pixels that sit between the tape and the tinted eye.
+
+    Those pixels are hair, not a painted stroke. Moving them keeps the scrap
+    one piece while the stacked masks still match the portrait.
+    """
+    bar = pieces["orangeBar"]
+    labeled, count = ndimage.label(bar)
+    if count < 2:
+        return
+    counts = np.bincount(labeled.ravel())
+    minimum = max(400, int(width * 0.004))
+    comps: list[tuple[np.ndarray, np.ndarray]] = []
+    for index in range(1, count + 1):
+        if counts[index] < minimum:
+            continue
+        ys, xs = np.where(labeled == index)
+        comps.append((ys, xs))
+    corridor = np.zeros_like(bar)
+    max_gap = max(28, int(round(width * 0.05)))
+    for left in range(len(comps)):
+        for right in range(left + 1, len(comps)):
+            ays, axs = comps[left]
+            bys, bxs = comps[right]
+            if float(axs.mean()) > float(bxs.mean()):
+                ays, axs, bys, bxs = bys, bxs, ays, axs
+            y0 = max(int(ays.min()), int(bys.min()))
+            y1 = min(int(ays.max()), int(bys.max()))
+            if y1 - y0 < 8:
+                continue
+            gaps: dict[int, tuple[int, int, int]] = {}
+            close_rows: list[int] = []
+            for y in range(y0, y1 + 1):
+                left_xs = axs[ays == y]
+                right_xs = bxs[bys == y]
+                if left_xs.size == 0 or right_xs.size == 0:
+                    continue
+                start = int(left_xs.max())
+                end = int(right_xs.min())
+                gap = end - start
+                gaps[y] = (start, end, gap)
+                if 0 < gap <= max_gap:
+                    close_rows.append(y)
+            if len(close_rows) < 6:
+                continue
+            runs: list[list[int]] = [[close_rows[0]]]
+            for y in close_rows[1:]:
+                if y - runs[-1][-1] <= 14:
+                    runs[-1].append(y)
+                else:
+                    runs.append([y])
+            run = max(runs, key=len)
+            if len(run) < 6:
+                continue
+            for y in range(run[0], run[-1] + 1):
+                if y not in gaps:
+                    continue
+                start, end, gap = gaps[y]
+                if 0 < gap <= max_gap * 2:
+                    corridor[y, start + 1 : end] = True
+    corridor &= pieces["woman"]
+    if corridor.any():
+        pieces["orangeBar"] |= corridor
+        pieces["woman"] &= ~corridor
+
+
+def raster_piece(
+    image: np.ndarray,
+    mask: np.ndarray,
+    fill: np.ndarray | None = None,
+    min_alpha: int = 200,
+) -> np.ndarray:
+    """Opaque sticker of this piece, without the source file's translucent rim.
+
+    Decorative shapes are stored at about 85% opacity. Masking those pixels and
+    then fading the element makes a pale halo. Flatten them onto the paper color
+    and drop the soft fringe below alpha 200 so only the artwork travels.
+    """
+    alpha = image[:, :, 3]
+    cover = alpha.astype(np.float32) / 255.0
+    flat = image[:, :, :3].astype(np.float32) * cover[..., None] + PAPER * (1.0 - cover[..., None])
+    keep = mask & (alpha >= min_alpha)
+    if fill is not None and fill.any():
+        # The bridge is hidden hair in the source, so paint it with the bar color.
+        ink = flat[mask & (alpha >= min_alpha)]
+        if ink.size:
+            color = np.median(ink, axis=0)
+            flat[fill] = color
+            keep = keep | fill
+    sprite = np.zeros_like(image)
+    sprite[:, :, :3] = np.clip(flat, 0, 255).astype(np.uint8)
+    sprite[:, :, 3] = np.where(keep, 255, 0)
+    # Bleed the edge color into transparent texels so scaling does not fringe.
+    opaque = sprite[:, :, 3] > 0
+    if opaque.any():
+        distance, indices = ndimage.distance_transform_edt(~opaque, return_indices=True)
+        bleed = (~opaque) & (distance > 0) & (distance <= 2)
+        sprite[bleed, :3] = sprite[indices[0][bleed], indices[1][bleed], :3]
+    return sprite
+
+
+def save_sprite(sprite: np.ndarray, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(sprite, mode="RGBA").save(path, format="WEBP", quality=86, method=4)
 
 
 def dilate_pieces(image: np.ndarray, pieces: dict[str, np.ndarray], radius: int = 2) -> dict[str, np.ndarray]:
@@ -494,7 +646,7 @@ def save_overlay(image: np.ndarray, pieces: dict[str, np.ndarray], path: Path) -
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", type=Path, default=HERO / "masks")
+    parser.add_argument("--out", type=Path, default=HERO / "pieces")
     parser.add_argument("--qa", type=Path, default=None)
     args = parser.parse_args()
 
@@ -505,13 +657,15 @@ def main() -> None:
         for name in PIECE_ORDER:
             print(f"  {name:16} {int(pieces[name].sum()):7d}")
         diff_report(image, pieces, "tight")
-        dilated = dilate_pieces(image, pieces, radius=2)
-        diff_report(image, dilated, "dilated")
         for name in PIECE_ORDER:
-            save_mask(dilated[name], args.out / f"{crop}-{name}.webp")
+            min_alpha = 48 if name in {"whiteLine", "orbitTop", "orbitSide", "orbitBottom"} else 200
+            sprite = raster_piece(image, pieces[name], None, min_alpha)
+            save_sprite(sprite, args.out / f"{crop}-{name}.webp")
+            kept = int((sprite[:, :, 3] == 255).sum())
+            print(f"    sprite {name:16} {kept:7d}")
         if args.qa:
             save_overlay(image, pieces, args.qa / f"{crop}-overlay.png")
-    print(f"\nmasks written to {args.out}")
+    print(f"\nsprites written to {args.out}")
 
 
 if __name__ == "__main__":
