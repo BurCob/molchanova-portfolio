@@ -69,6 +69,45 @@ try {
     }
   }
 
+  const origin = "https://molchanova.burcob.online";
+  const robots = fs.readFileSync(path.join(dist, "robots.txt"), "utf8");
+  const sitemap = fs.readFileSync(path.join(dist, "sitemap.xml"), "utf8");
+  const absoluteUrls = [
+    `rel="canonical" href="${origin}/"`,
+    `property="og:url" content="${origin}/"`,
+    `property="og:image" content="${origin}/og.png"`,
+    `name="twitter:image" content="${origin}/og.png"`,
+    `"url":"${origin}/"`,
+    `"image":"${origin}/og.png"`,
+  ];
+
+  for (const snippet of absoluteUrls) {
+    if (!html.includes(snippet)) {
+      throw new Error(`Prerendered HTML is missing ${snippet}`);
+    }
+  }
+
+  if (
+    !robots.includes(`Host: ${origin}\n`) ||
+    !robots.includes(`Sitemap: ${origin}/sitemap.xml\n`)
+  ) {
+    throw new Error(`robots.txt does not advertise ${origin}`);
+  }
+
+  if (!sitemap.includes(`<loc>${origin}/</loc>`)) {
+    throw new Error(`sitemap.xml does not list ${origin}/`);
+  }
+
+  for (const [name, source] of [
+    ["index.html", html],
+    ["robots.txt", robots],
+    ["sitemap.xml", sitemap],
+  ]) {
+    if (source.includes("molchanova-portfolio.vercel.app")) {
+      throw new Error(`${name} still references molchanova-portfolio.vercel.app`);
+    }
+  }
+
   const css = fs
     .readdirSync(path.join(dist, "assets"))
     .filter((file) => file.endsWith(".css"))

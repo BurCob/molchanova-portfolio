@@ -1,5 +1,5 @@
-// No custom domain is configured. Override with SITE_URL when one is added.
-const DEFAULT_ORIGIN = "https://molchanova-portfolio.vercel.app";
+// Canonical origin. Override with SITE_URL at build time.
+const DEFAULT_ORIGIN = "https://molchanova.burcob.online";
 
 export const seo = {
   title: "Тетяна Молчанова — UI/UX-дизайнерка",
