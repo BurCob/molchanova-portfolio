@@ -64,6 +64,8 @@ interface IdleMotion {
 }
 
 // One scrap at a time, after the original photo is back. Pauses are longer than the moves.
+// The orange bar and the thin lines stay still. The face shows through the gel,
+// and a moved line leaves a second line in the hair, so a hole would be the alternative.
 const idleMotions: readonly IdleMotion[] = [
   {
     id: "floral",
@@ -83,57 +85,6 @@ const idleMotions: readonly IdleMotion[] = [
     keyframes: [
       { transform: "none", offset: 0 },
       { transform: "rotate(1deg) translate3d(-0.4%, 0.55%, 0)", offset: 0.5 },
-      { transform: "none", offset: 1 },
-    ],
-  },
-  {
-    id: "orangeBar",
-    duration: 2400,
-    pauseAfter: 3000,
-    keyframes: [
-      { transform: "none", offset: 0 },
-      { transform: "translate3d(-2.6%, 0, 0)", offset: 0.4 },
-      { transform: "translate3d(-2.6%, 0, 0)", offset: 0.58 },
-      { transform: "none", offset: 1 },
-    ],
-  },
-  {
-    id: "orbitTop",
-    duration: 2800,
-    pauseAfter: 2200,
-    keyframes: [
-      { transform: "none", offset: 0 },
-      { transform: "translate3d(-1.5%, -1%, 0)", offset: 0.5 },
-      { transform: "none", offset: 1 },
-    ],
-  },
-  {
-    id: "orbitSide",
-    duration: 2800,
-    pauseAfter: 2200,
-    keyframes: [
-      { transform: "none", offset: 0 },
-      { transform: "translate3d(1.4%, 0.6%, 0)", offset: 0.5 },
-      { transform: "none", offset: 1 },
-    ],
-  },
-  {
-    id: "orbitBottom",
-    duration: 2800,
-    pauseAfter: 2400,
-    keyframes: [
-      { transform: "none", offset: 0 },
-      { transform: "translate3d(-1.2%, 1.3%, 0)", offset: 0.5 },
-      { transform: "none", offset: 1 },
-    ],
-  },
-  {
-    id: "whiteLine",
-    duration: 2600,
-    pauseAfter: 3200,
-    keyframes: [
-      { transform: "none", offset: 0 },
-      { transform: "translate3d(1.1%, -0.8%, 0)", offset: 0.5 },
       { transform: "none", offset: 1 },
     ],
   },
@@ -201,6 +152,9 @@ function pieceStyle(piece: CollagePiece): CSSProperties {
     "--piece-mobile": `url("${pieceUrl("mobile", piece.id)}")`,
     "--piece-tablet": `url("${pieceUrl("tablet", piece.id)}")`,
     "--piece-desktop": `url("${pieceUrl("desktop", piece.id)}")`,
+    "--ground-mobile": `url("${pieceUrl("mobile", `ground-${piece.id}`)}")`,
+    "--ground-tablet": `url("${pieceUrl("tablet", `ground-${piece.id}`)}")`,
+    "--ground-desktop": `url("${pieceUrl("desktop", `ground-${piece.id}`)}")`,
   } as CSSProperties;
 }
 
@@ -227,10 +181,12 @@ export default function Hero() {
     const playMotion = async (motion: IdleMotion) => {
       const piece = portrait.querySelector<HTMLElement>(`[data-piece="${motion.id}"]`);
       if (!piece || abort.signal.aborted) return;
-      const mask = getComputedStyle(piece).backgroundImage;
-      if (!mask || mask === "none") return;
+      const ground = piece.style.getPropertyValue("--ground-desktop");
+      if (!ground || ground.includes('url("")')) return;
 
-      portrait.style.setProperty("--idle-mask", mask);
+      for (const crop of ["mobile", "tablet", "desktop"]) {
+        portrait.style.setProperty(`--ground-${crop}`, piece.style.getPropertyValue(`--ground-${crop}`));
+      }
       portrait.dataset.idle = motion.id;
       piece.dataset.living = "on";
       const animation = piece.animate(motion.keyframes, {
@@ -250,7 +206,9 @@ export default function Hero() {
       if (current === animation) current = null;
       delete piece.dataset.living;
       delete portrait.dataset.idle;
-      portrait.style.removeProperty("--idle-mask");
+      for (const crop of ["mobile", "tablet", "desktop"]) {
+        portrait.style.removeProperty(`--ground-${crop}`);
+      }
     };
 
     const run = async () => {
@@ -277,7 +235,9 @@ export default function Hero() {
       current?.cancel();
       document.removeEventListener("visibilitychange", onVisibility);
       delete portrait.dataset.idle;
-      portrait.style.removeProperty("--idle-mask");
+      for (const crop of ["mobile", "tablet", "desktop"]) {
+        portrait.style.removeProperty(`--ground-${crop}`);
+      }
     };
   }, []);
 
@@ -305,6 +265,8 @@ export default function Hero() {
           </h1>
 
           <div className={styles.portrait} ref={portraitRef}>
+            <div className={styles.ground} aria-hidden="true" />
+
             <picture className={styles.portraitStill}>
               <source
                 media="(min-width: 1200px)"

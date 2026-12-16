@@ -17,7 +17,7 @@ import argparse
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -546,6 +546,93 @@ def _disk(shape: tuple[int, int], circle: tuple[float, float, float]) -> np.ndar
     return (xx - cx) ** 2 + (yy - cy) ** 2 <= radius ** 2
 
 
+def _complete_green(image: np.ndarray, pieces: dict[str, np.ndarray]) -> np.ndarray:
+    """Fill the ink line that cuts the green sheet, and the hair bite on its edge.
+
+    The white line is drawn on top of solid green. While the line has not
+    arrived, that cut reads as a crack. The hair later covers a ragged bite
+    on the right; the sheet's own edge is the straight side of that bite.
+    Both fills stay under other pieces, so the stacked masks still match.
+    """
+    green = pieces["green"]
+    if not green.any():
+        return np.zeros_like(green)
+    height, width = green.shape
+    # Straight paper edge. The hair, the orange bar, and the ink lines are
+    # drawn on top of that sheet, so they cut a bite out of the early sprite.
+    ys, xs = np.where(green)
+    hull = Image.new("L", (width, height), 0)
+    try:
+        from scipy.spatial import ConvexHull
+
+        points = np.column_stack((xs, ys))
+        if points.shape[0] >= 3:
+            vertices = points[ConvexHull(points).vertices]
+            ImageDraw.Draw(hull).polygon([(int(x), int(y)) for x, y in vertices], fill=1)
+    except Exception:
+        return np.zeros_like(green)
+    hull_mask = np.array(hull) > 0
+    occluders = (
+        pieces["woman"]
+        | pieces["whiteLine"]
+        | pieces["orangeBar"]
+        | pieces["orangeRight"]
+        | pieces["orbitTop"]
+        | pieces["orbitSide"]
+        | pieces["orbitBottom"]
+    )
+    return hull_mask & ~green & occluders & (image[:, :, 3] > 16)
+
+
+# Scraps that keep moving after the photo is back. Each one needs a plate of
+# whatever sits behind it. The orange bar and the thin lines are left still:
+# the face shows through the gel, and a moved line leaves a second line in the hair.
+IDLE_PIECES = (
+    "floral",
+    "stripes",
+)
+
+
+def visible_rgb(image: np.ndarray) -> np.ndarray:
+    """The portrait as it sits on the paper, with straight alpha already flattened."""
+    cover = image[:, :, 3].astype(np.float32) / 255.0
+    rgb = image[:, :, :3].astype(np.float32)
+    return rgb * cover[..., None] + PAPER * (1.0 - cover[..., None])
+
+
+def build_ground(
+    image: np.ndarray,
+    pieces: dict[str, np.ndarray],
+    name: str,
+    footprint: np.ndarray,
+) -> np.ndarray:
+    """The opening this scrap leaves, filled by whatever is actually behind it.
+
+    Sampling skips scraps painted in front of this one, so a neighbor that
+    overlaps the edge is not copied into the opening. Only the opening is
+    opaque. The real photo stays everywhere else, and the sprite covers the
+    plate while the scrap is at rest.
+    """
+    visible = visible_rgb(image)
+    front = np.zeros(footprint.shape, dtype=bool)
+    passed = False
+    for other in PIECE_ORDER:
+        if other == name:
+            passed = True
+            continue
+        if not passed:
+            front |= pieces[other]
+    behind = ~footprint & ~front
+    if int(behind.sum()) < 100:
+        behind = ~footprint
+    _, indices = ndimage.distance_transform_edt(~behind, return_indices=True)
+    sampled = visible[indices[0], indices[1]]
+    plate = np.zeros((*footprint.shape, 4), dtype=np.uint8)
+    plate[footprint, :3] = np.clip(sampled[footprint], 0, 255).astype(np.uint8)
+    plate[footprint, 3] = 255
+    return plate
+
+
 def finish_visible_shapes(
     image: np.ndarray,
     pieces: dict[str, np.ndarray],
@@ -617,6 +704,10 @@ def finish_visible_shapes(
         # Fill the circle where another piece currently covers it. Empty paper
         # outside the original artwork stays empty.
         underpaint[name] = disk & opaque & ~pieces[name]
+
+    green_fill = _complete_green(image, pieces)
+    if green_fill.any():
+        underpaint["green"] = underpaint.get("green", empty) | green_fill
 
     # These sit on the portrait. The portrait sprite carries them so she never
     # shows a paper hole, but the masks stay unique so the stacked source matches.
@@ -790,6 +881,15 @@ def main() -> None:
             save_sprite(sprite, args.out / f"{crop}-{name}.webp")
             kept = int((sprite[:, :, 3] == 255).sum())
             print(f"    sprite {name:16} {kept:7d}")
+            if name in IDLE_PIECES:
+                footprint = pieces[name] & (image[:, :, 3] >= min_alpha)
+                ground = build_ground(image, pieces, name, footprint)
+                Image.fromarray(ground, mode="RGBA").save(
+                    args.out / f"{crop}-ground-{name}.webp",
+                    format="WEBP",
+                    quality=82,
+                    method=4,
+                )
         if args.qa:
             save_overlay(image, pieces, args.qa / f"{crop}-overlay.png")
     print(f"\nsprites written to {args.out}")

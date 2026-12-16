@@ -130,6 +130,19 @@
   pointer-events: none;
 }
 
+/* The plate under a moving scrap. It stays put while the scrap sways, so the
+   opening shows the collage behind the scrap instead of the page color. */
+.ground {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: var(--ground-mobile);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  pointer-events: none;
+}
+
 .piece {
   position: absolute;
   inset: 0;
@@ -302,6 +315,10 @@
     transform-origin: var(--origin-tablet);
   }
 
+  .ground {
+    background-image: var(--ground-tablet);
+  }
+
   .copy {
     grid-area: copy;
     display: flex;
@@ -394,6 +411,10 @@
     transform-origin: var(--origin-desktop);
   }
 
+  .ground {
+    background-image: var(--ground-desktop);
+  }
+
   .actions {
     margin-block-start: 56px;
   }
@@ -431,23 +452,15 @@ html[data-collage="motion"] .piece[data-assemble="no"] {
   opacity: 0;
 }
 
-/* The living scrap paints above the photo. The photo keeps a hole of the same
-   shape, so the scrap does not appear twice while it sways. */
+/* The living scrap paints above the photo and above its behind-plate. */
 html[data-collage="motion"] .piece[data-living="on"] {
   visibility: visible;
   opacity: 1;
   z-index: 2;
 }
 
-.portrait[data-idle] .portraitStill {
-  -webkit-mask-image: linear-gradient(#000 0 0), var(--idle-mask);
-  -webkit-mask-size: 100% 100%, 100% 100%;
-  -webkit-mask-repeat: no-repeat, no-repeat;
-  -webkit-mask-composite: destination-out;
-  mask-image: linear-gradient(#000 0 0), var(--idle-mask);
-  mask-size: 100% 100%, 100% 100%;
-  mask-repeat: no-repeat, no-repeat;
-  mask-composite: exclude;
+.portrait[data-idle] .ground {
+  display: block;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -456,13 +469,9 @@ html[data-collage="motion"] .piece[data-living="on"] {
     animation: none;
   }
 
-  .pieces {
+  .pieces,
+  .portrait .ground {
     display: none;
-  }
-
-  .portrait[data-idle] .portraitStill {
-    -webkit-mask-image: none;
-    mask-image: none;
   }
 
   .projectsLink {
