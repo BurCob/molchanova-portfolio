@@ -31,6 +31,7 @@ export default function Header() {
       className={styles.header}
       id="top"
       data-compact={isCompact ? "true" : "false"}
+      data-menu-open={isMenuOpen ? "true" : "false"}
     >
       <Container className={styles.container}>
         <a
