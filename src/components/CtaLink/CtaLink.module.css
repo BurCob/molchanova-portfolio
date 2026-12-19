@@ -9,17 +9,32 @@
   font-size: var(--fs-button);
   font-weight: var(--fw-medium);
   text-align: center;
-  transition: background-color var(--transition-duration) var(--transition-easing);
+  transition:
+    background-color var(--hover-duration) var(--hover-easing),
+    box-shadow var(--hover-duration) var(--hover-easing),
+    transform var(--press-duration) var(--hover-easing);
 }
 
 @media (hover: hover) {
   .cta:hover {
     background-color: var(--color-primary-hover);
+    box-shadow: 0 8px 18px rgb(30 47 41 / 0.16);
+    transform: translateY(-1px);
   }
 }
 
+.cta:active {
+  background-color: var(--color-primary-hover);
+  box-shadow: none;
+  transform: translateY(0) scale(0.985);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .cta {
+  .cta,
+  .cta:hover,
+  .cta:active {
     transition: none;
+    transform: none;
+    box-shadow: none;
   }
 }

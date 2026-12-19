@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Container from "../Container/Container";
 import CtaLink from "../CtaLink/CtaLink";
 import Icon from "../Icon/Icon";
@@ -12,11 +12,27 @@ const navLinks = [
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isCompact, setIsCompact] = useState(false);
 
   const closeMenu = () => setIsMenuOpen(false);
 
+  useEffect(() => {
+    const updateCompact = () => {
+      setIsCompact(window.scrollY > 16);
+    };
+
+    updateCompact();
+    window.addEventListener("scroll", updateCompact, { passive: true });
+    return () => window.removeEventListener("scroll", updateCompact);
+  }, []);
+
   return (
-    <header className={styles.header} id="top">
+    <header
+      className={styles.header}
+      id="top"
+      data-compact={isCompact ? "true" : "false"}
+      data-menu-open={isMenuOpen ? "true" : "false"}
+    >
       <Container className={styles.container}>
         <a
           href="#top"

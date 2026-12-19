@@ -1,6 +1,28 @@
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   background-color: var(--color-background);
   border-bottom: 1px solid var(--color-vine);
+  transition:
+    background-color 280ms ease,
+    border-color 280ms ease,
+    box-shadow 280ms ease,
+    backdrop-filter 280ms ease;
+}
+
+.header[data-compact="true"] {
+  background-color: rgb(247 244 238 / 0.88);
+  border-bottom-color: rgb(109 50 56 / 0.28);
+  box-shadow: 0 10px 28px rgb(30 47 41 / 0.07);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.header[data-menu-open="true"] {
+  background-color: var(--color-paper);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .container {
@@ -10,6 +32,11 @@
   justify-content: space-between;
   position: relative;
   padding-block: 16px;
+  transition: padding-block 280ms ease;
+}
+
+.header[data-compact="true"] .container {
+  padding-block: 8px;
 }
 
 /* Logo */
@@ -20,6 +47,11 @@
   font-weight: var(--fw-regular);
   line-height: normal;
   color: var(--color-text-pure-black);
+  transition: font-size 280ms ease;
+}
+
+.header[data-compact="true"] .logo {
+  font-size: 26px;
 }
 
 /* Mobile menu button */
@@ -34,6 +66,24 @@
   width: var(--control-min-height);
   height: var(--control-min-height);
   color: var(--color-forest-ink);
+  transition:
+    top 280ms ease,
+    color var(--hover-duration) var(--hover-easing),
+    transform var(--press-duration) var(--hover-easing);
+}
+
+@media (hover: hover) {
+  .menuButton:hover {
+    color: var(--color-text-pure-black);
+  }
+}
+
+.menuButton:active {
+  transform: scale(0.96);
+}
+
+.header[data-compact="true"] .menuButton {
+  top: 4px;
 }
 
 .menuButton[aria-expanded="true"] {
@@ -112,6 +162,14 @@
     font-size: 45px;
   }
 
+  .header[data-compact="true"] .container {
+    padding-block: 12px;
+  }
+
+  .header[data-compact="true"] .logo {
+    font-size: 34px;
+  }
+
   .menuButton {
     display: none;
   }
@@ -143,6 +201,14 @@
   .container {
     min-height: 99px;
     padding-block: 25px 18px;
+    transition:
+      padding-block 280ms ease,
+      min-height 280ms ease;
+  }
+
+  .header[data-compact="true"] .container {
+    min-height: 72px;
+    padding-block: 12px 10px;
   }
 
   .logo {
@@ -163,7 +229,13 @@
 /* Accessibility */
 
 @media (prefers-reduced-motion: reduce) {
+  .header,
+  .container,
+  .logo,
+  .menuButton,
+  .menuButton:active,
   .navLink {
     transition: none;
+    transform: none;
   }
 }

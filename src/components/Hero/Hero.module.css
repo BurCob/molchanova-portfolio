@@ -97,6 +97,10 @@
   line-height: normal;
 }
 
+.wordmarkReveal {
+  display: block;
+}
+
 /* Portrait */
 
 .portrait {
@@ -165,7 +169,9 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
 
-  transition: color var(--transition-duration) var(--transition-easing);
+  transition:
+    color var(--hover-duration) var(--hover-easing),
+    transform var(--press-duration) var(--hover-easing);
 }
 
 /* Interaction states */
@@ -174,6 +180,11 @@
   .projectsLink:hover {
     color: var(--color-vine);
   }
+}
+
+.projectsLink:active {
+  color: var(--color-vine-dark);
+  transform: scale(0.985);
 }
 
 /* Animation */
@@ -191,6 +202,20 @@
 @keyframes settlePortrait {
   to {
     opacity: 1;
+  }
+}
+
+@keyframes revealWordmark {
+  to {
+    transform: none;
+    letter-spacing: inherit;
+  }
+}
+
+@keyframes revealCopy {
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -369,9 +394,38 @@
 /* Accessibility */
 
 /* The head script sets data-hero-print only when script runs and motion is allowed.
-   Without JavaScript the attribute is absent, so the original photo stays. */
+   Without JavaScript the attribute is absent, so the original photo and copy stay. */
+html[data-hero-print="motion"] .wordmark {
+  overflow: hidden;
+  padding-block: 0.08em;
+  margin-block: -0.08em;
+}
+
+html[data-hero-print="motion"] .wordmarkReveal {
+  transform: translateY(112%);
+  animation: revealWordmark 1ms linear 15000ms forwards;
+}
+
+html[data-hero-print="motion"] .wordmarkText {
+  letter-spacing: 0.04em;
+}
+
+html[data-hero-print="motion"] .hero[data-wordmark="in"] .wordmarkReveal {
+  transform: none;
+  animation: none;
+  transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-hero-print="motion"] .hero[data-wordmark="in"] .wordmarkText {
+  letter-spacing: -0.03em;
+  transition: letter-spacing 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 html[data-hero-print="motion"] .portraitStill {
-  animation: settlePortrait 1ms linear 8200ms forwards;
+  opacity: 0;
+  /* Full sequence is about 9s after the canvas is ready. Settle late
+     enough that a slow device still sees the print, lines, and copy. */
+  animation: settlePortrait 1ms linear 15000ms forwards;
 }
 
 html[data-hero-print="motion"] .portrait[data-print="live"] .portraitStill {
@@ -392,6 +446,35 @@ html[data-hero-print="motion"] .portrait[data-print="settled"] .portraitPrint {
   display: none;
 }
 
+html[data-hero-print="motion"] .title,
+html[data-hero-print="motion"] .description,
+html[data-hero-print="motion"] .actions {
+  opacity: 0;
+  transform: translateY(18px);
+  pointer-events: none;
+  animation: revealCopy 1ms linear 15000ms forwards;
+}
+
+html[data-hero-print="motion"] .hero[data-copy="in"] .title,
+html[data-hero-print="motion"] .hero[data-copy="in"] .description,
+html[data-hero-print="motion"] .hero[data-copy="in"] .actions {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  animation: none;
+  transition-property: opacity, transform;
+  transition-duration: 1200ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-hero-print="motion"] .hero[data-copy="in"] .description {
+  transition-delay: 220ms;
+}
+
+html[data-hero-print="motion"] .hero[data-copy="in"] .actions {
+  transition-delay: 440ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .portraitStill,
   html[data-hero-print="motion"] .portraitStill {
@@ -404,7 +487,41 @@ html[data-hero-print="motion"] .portrait[data-print="settled"] .portraitPrint {
     display: none;
   }
 
-  .projectsLink {
+  html[data-hero-print="motion"] .wordmark {
+    overflow: visible;
+    padding-block: 0;
+    margin-block: 0;
+  }
+
+  html[data-hero-print="motion"] .wordmarkReveal,
+  html[data-hero-print="motion"] .hero[data-wordmark="in"] .wordmarkReveal {
+    transform: none;
+    animation: none;
     transition: none;
+  }
+
+  html[data-hero-print="motion"] .wordmarkText,
+  html[data-hero-print="motion"] .hero[data-wordmark="in"] .wordmarkText {
+    letter-spacing: -0.03em;
+    transition: none;
+  }
+
+  html[data-hero-print="motion"] .title,
+  html[data-hero-print="motion"] .description,
+  html[data-hero-print="motion"] .actions,
+  html[data-hero-print="motion"] .hero[data-copy="in"] .title,
+  html[data-hero-print="motion"] .hero[data-copy="in"] .description,
+  html[data-hero-print="motion"] .hero[data-copy="in"] .actions {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    animation: none;
+    transition: none;
+  }
+
+  .projectsLink,
+  .projectsLink:active {
+    transition: none;
+    transform: none;
   }
 }

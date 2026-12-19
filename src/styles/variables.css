@@ -60,6 +60,9 @@
   --button-min-height: 56px;
   --transition-duration: 200ms;
   --transition-easing: ease;
+  --hover-duration: 320ms;
+  --press-duration: 160ms;
+  --hover-easing: cubic-bezier(0.22, 1, 0.36, 1);
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
   --color-focus: var(--color-primary);

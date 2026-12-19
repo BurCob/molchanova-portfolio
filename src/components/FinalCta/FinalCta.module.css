@@ -140,6 +140,13 @@
   white-space: nowrap;
 }
 
+.chip input:focus,
+.chip input:focus-visible,
+.hiddenInput:focus,
+.hiddenInput:focus-visible {
+  outline: none;
+}
+
 .chip span {
   display: inline-flex;
   align-items: center;
@@ -150,6 +157,12 @@
   color: var(--color-vine);
   font-size: var(--fs-chip);
   line-height: normal;
+  transition:
+    color var(--hover-duration) var(--hover-easing),
+    background-color var(--hover-duration) var(--hover-easing),
+    border-color var(--hover-duration) var(--hover-easing),
+    box-shadow var(--hover-duration) var(--hover-easing),
+    transform var(--press-duration) var(--hover-easing);
 }
 
 .chip input:checked + span {
@@ -159,8 +172,13 @@
 
 .chip input:focus-visible + span,
 .attachment:has(input:focus-visible) {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-offset);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-focus);
+}
+
+.chip:active span,
+.attachment:active {
+  transform: scale(0.985);
 }
 
 .field {
@@ -176,6 +194,22 @@
   border: 0.5px solid var(--color-vine-dark);
   border-radius: 8px;
   background: transparent;
+  transition:
+    border-color var(--hover-duration) var(--hover-easing),
+    box-shadow var(--hover-duration) var(--hover-easing);
+}
+
+.input:focus,
+.input:focus-visible,
+.textarea:focus,
+.textarea:focus-visible {
+  outline: none;
+}
+
+.input:focus,
+.descriptionField:focus-within {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-focus) 28%, transparent);
 }
 
 .input,
@@ -226,6 +260,12 @@
   font-size: var(--fs-hint);
   line-height: normal;
   cursor: pointer;
+  transition:
+    color var(--hover-duration) var(--hover-easing),
+    background-color var(--hover-duration) var(--hover-easing),
+    border-color var(--hover-duration) var(--hover-easing),
+    box-shadow var(--hover-duration) var(--hover-easing),
+    transform var(--press-duration) var(--hover-easing);
 }
 
 .submit {
@@ -240,15 +280,58 @@
   font-size: var(--fs-button);
   font-weight: var(--fw-medium);
   line-height: normal;
+  transition:
+    background-color var(--hover-duration) var(--hover-easing),
+    box-shadow var(--hover-duration) var(--hover-easing),
+    transform var(--press-duration) var(--hover-easing);
 }
 
 @media (hover: hover) {
   .submit:hover {
     background-color: var(--color-primary-hover);
+    box-shadow: 0 8px 18px rgb(30 47 41 / 0.16);
+    transform: translateY(-1px);
   }
 
   .chip:hover span {
     border-color: var(--color-vine-dark);
+    background-color: color-mix(in srgb, var(--color-vine) 8%, transparent);
+  }
+
+  .chip:hover input:checked + span {
+    background-color: var(--color-vine-dark);
+    border-color: var(--color-vine-dark);
+  }
+
+  .attachment:hover {
+    background-color: color-mix(in srgb, var(--color-forest-ink) 6%, transparent);
+    border-color: var(--color-primary);
+  }
+}
+
+.submit:active {
+  background-color: var(--color-primary-hover);
+  box-shadow: none;
+  transform: translateY(0) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip span,
+  .chip:active span,
+  .attachment,
+  .attachment:active,
+  .input,
+  .descriptionField,
+  .submit,
+  .submit:hover,
+  .submit:active {
+    transition: none;
+    transform: none;
+  }
+
+  .submit:hover,
+  .submit:active {
+    box-shadow: none;
   }
 }
 
