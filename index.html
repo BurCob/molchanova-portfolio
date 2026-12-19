@@ -8,8 +8,7 @@
       (function () {
         try {
           if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
-            document.documentElement.setAttribute("data-collage", "motion");
-            window.__collageStart = performance.now();
+            document.documentElement.setAttribute("data-hero-print", "motion");
           }
         } catch (error) {
           /* The static portrait stays in place when motion cannot be read. */
