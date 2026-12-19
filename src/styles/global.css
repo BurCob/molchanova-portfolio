@@ -1,5 +1,26 @@
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+  scrollbar-width: thin;
+  scrollbar-color: #1e2f29 #f3efe6;
+}
+
+html::-webkit-scrollbar {
+  width: 8px;
+}
+
+html::-webkit-scrollbar-track {
+  background: #f3efe6;
+}
+
+html::-webkit-scrollbar-thumb {
+  background: #1e2f29;
+  border: 2px solid #f3efe6;
+  border-radius: 999px;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background: #20372f;
 }
 
 body {
@@ -42,4 +63,12 @@ body::before {
   html {
     scroll-behavior: auto;
   }
+}
+
+#projects,
+#services,
+#process,
+#about,
+#contact {
+  scroll-margin-top: 96px;
 }

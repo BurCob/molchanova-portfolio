@@ -1,7 +1,10 @@
-const PRINT_MS = 3400;
+const PRINT_MS = 5500;
 const ORBIT_MS = 1200;
 const WHITE_MS = 900;
 export const PRINT_REVEAL_MS = PRINT_MS + ORBIT_MS + WHITE_MS;
+
+/** CSS-pixel size of each magazine stipple cluster. Scaled up on 2x plates. */
+const GRAIN_CELL = 8;
 
 const PAPER = { r: 247, g: 244, b: 238 };
 
@@ -155,6 +158,7 @@ function paintPrint(
   width: number,
   height: number,
   progress: number,
+  grainCell: number,
 ) {
   const crisp = Math.max(0, (progress - 0.78) / 0.22);
   const ink = easeInOut(Math.min(1, progress / 0.78));
@@ -171,9 +175,9 @@ function paintPrint(
         continue;
       }
 
-      const cell = hash(Math.floor(x / 3), Math.floor(y / 3));
+      const cell = hash(Math.floor(x / grainCell), Math.floor(y / grainCell));
       const speck = hash(x + 19, y + 7);
-      const grain = cell * 0.68 + speck * 0.32;
+      const grain = cell * 0.86 + speck * 0.14;
       const luma = (plate[i] * 0.3 + plate[i + 1] * 0.5 + plate[i + 2] * 0.2) / 255;
       const threshold = grain * 0.9 + (1 - luma) * 0.1;
       const edge = 0.07;
@@ -216,6 +220,7 @@ export async function startPrintReveal(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   onReady?: () => void,
+  beforeStart?: Promise<void>,
 ): Promise<void> {
   const context = canvas.getContext("2d", { alpha: true });
   if (!context) throw new Error("Canvas is unavailable");
@@ -238,6 +243,7 @@ export async function startPrintReveal(
   const height = plateImage.naturalHeight;
   canvas.width = width;
   canvas.height = height;
+  const grainCell = GRAIN_CELL * (retina ? 2 : 1);
 
   const plate = readPixels(plateImage, width, height);
   const original = readPixels(originalImage, width, height);
@@ -252,8 +258,10 @@ export async function startPrintReveal(
   ];
   const white = collectStroke(readPixels(whiteLine, width, height), "axis");
 
-  paintPrint(frame.data, plate.data, paper.data, width, height, 0);
+  paintPrint(frame.data, plate.data, paper.data, width, height, 0, grainCell);
   context.putImageData(frame, 0, 0);
+  if (beforeStart) await beforeStart;
+  if (signal.aborted) return;
   onReady?.();
 
   const started = performance.now();
@@ -279,7 +287,7 @@ export async function startPrintReveal(
       try {
         const elapsed = now - started;
         if (elapsed < PRINT_MS) {
-          paintPrint(frame.data, plate.data, paper.data, width, height, elapsed / PRINT_MS);
+          paintPrint(frame.data, plate.data, paper.data, width, height, elapsed / PRINT_MS, grainCell);
         } else {
           frame.data.set(plate.data);
           const lineElapsed = elapsed - PRINT_MS;

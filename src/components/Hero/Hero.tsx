@@ -11,20 +11,48 @@ import portraitTablet2x from "../../assets/images/hero/portrait-tablet@2x.webp";
 import portraitDesktop from "../../assets/images/hero/portrait-desktop.webp";
 import portraitDesktop2x from "../../assets/images/hero/portrait-desktop@2x.webp";
 
-import { PRINT_REVEAL_MS, startPrintReveal } from "./printReveal";
+import { startPrintReveal } from "./printReveal";
 import styles from "./Hero.module.css";
 
-const SETTLE_FALLBACK_MS = PRINT_REVEAL_MS + 2800;
+const WORDMARK_MS = 800;
+const COPY_REVEAL_MS = 1640;
+// Full choreography is about 10s after the canvas is ready. Keep the fallback
+// well after that so a slow first paint cannot cut the print, lines, or copy short.
+const SETTLE_FALLBACK_MS = 16000;
+
+function wait(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      resolve();
+    };
+
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
 
 export default function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
   const portraitRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    const section = sectionRef.current;
     const portrait = portraitRef.current;
     const canvas = canvasRef.current;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (
+      !section ||
       !portrait ||
       !canvas ||
       reducedMotion.matches ||
@@ -34,32 +62,49 @@ export default function Hero() {
     }
 
     const abort = new AbortController();
-    let settled = false;
+    let finished = false;
 
-    const settle = () => {
-      if (settled) return;
-      settled = true;
+    const revealAll = () => {
+      if (finished) return;
+      finished = true;
+      section.dataset.wordmark = "in";
       portrait.dataset.print = "settled";
+      section.dataset.copy = "in";
     };
 
-    const fallback = window.setTimeout(settle, SETTLE_FALLBACK_MS);
+    const fallback = window.setTimeout(() => {
+      abort.abort();
+      revealAll();
+    }, SETTLE_FALLBACK_MS);
 
     const onMotionChange = () => {
       if (reducedMotion.matches) {
         abort.abort();
-        settle();
+        revealAll();
       }
     };
     reducedMotion.addEventListener("change", onMotionChange);
 
     const run = async () => {
+      section.dataset.wordmark = "in";
+      const wordmarkReady = wait(WORDMARK_MS, abort.signal);
+
       try {
-        await startPrintReveal(canvas, abort.signal, () => {
-          if (!abort.signal.aborted) portrait.dataset.print = "live";
-        });
-        if (!abort.signal.aborted) settle();
+        await startPrintReveal(
+          canvas,
+          abort.signal,
+          () => {
+            if (!abort.signal.aborted) portrait.dataset.print = "live";
+          },
+          wordmarkReady,
+        );
+        if (abort.signal.aborted || finished) return;
+        portrait.dataset.print = "settled";
+        section.dataset.copy = "in";
+        await wait(COPY_REVEAL_MS, abort.signal);
+        if (!abort.signal.aborted) finished = true;
       } catch {
-        settle();
+        revealAll();
       }
     };
 
@@ -73,7 +118,7 @@ export default function Hero() {
   }, []);
 
   return (
-    <section aria-labelledby="hero-title">
+    <section ref={sectionRef} className={styles.hero} aria-labelledby="hero-title">
       <Container className={styles.container}>
         <div className={styles.composition}>
           <div className={styles.identity}>
@@ -83,16 +128,18 @@ export default function Hero() {
           </div>
 
           <h1 id="hero-title" className={styles.wordmark} aria-label="MOLCHANOVA">
-            <span className={styles.wordmarkText} aria-hidden="true">
-              MOLCHANOVA
-            </span>
+            <span className={styles.wordmarkReveal}>
+              <span className={styles.wordmarkText} aria-hidden="true">
+                MOLCHANOVA
+              </span>
 
-            <img
-              className={styles.wordmarkImage}
-              src={wordmark}
-              alt=""
-              aria-hidden="true"
-            />
+              <img
+                className={styles.wordmarkImage}
+                src={wordmark}
+                alt=""
+                aria-hidden="true"
+              />
+            </span>
           </h1>
 
           <div className={styles.portrait} ref={portraitRef}>
