@@ -56,16 +56,14 @@ const phases: readonly Phase[] = [
 
 export default function Process() {
   const sectionRef = useRef<HTMLElement>(null);
-  const revealedNumbers = useRef(new Set<HTMLElement>());
+  const revealedPhases = useRef(new Set<HTMLElement>());
 
   useEffect(() => {
-    const numbers = sectionRef.current?.querySelectorAll<HTMLElement>(
-      "[data-process-number]",
-    );
+    const phases = sectionRef.current?.querySelectorAll<HTMLElement>("[data-process-phase]");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     // Visible by default: animation is only a progressive enhancement.
-    if (!numbers || typeof window.IntersectionObserver !== "function" || reducedMotion.matches) {
+    if (!phases || typeof window.IntersectionObserver !== "function" || reducedMotion.matches) {
       return;
     }
 
@@ -74,27 +72,27 @@ export default function Process() {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
 
-          const number = entry.target as HTMLElement;
-          number.dataset.reveal = "visible";
-          revealedNumbers.current.add(number);
-          observer.unobserve(number);
+          const phase = entry.target as HTMLElement;
+          phase.dataset.reveal = "visible";
+          revealedPhases.current.add(phase);
+          observer.unobserve(phase);
         });
       },
-      { threshold: 0.1 },
+      { threshold: 0.12 },
     );
 
-    numbers.forEach((number) => {
-      if (revealedNumbers.current.has(number)) return;
-      number.dataset.reveal = "pending";
-      observer.observe(number);
+    phases.forEach((phase) => {
+      if (revealedPhases.current.has(phase)) return;
+      phase.dataset.reveal = "pending";
+      observer.observe(phase);
     });
 
     const handleMotionChange = () => {
       if (!reducedMotion.matches) return;
       observer.disconnect();
-      numbers.forEach((number) => {
-        delete number.dataset.reveal;
-        revealedNumbers.current.add(number);
+      phases.forEach((phase) => {
+        delete phase.dataset.reveal;
+        revealedPhases.current.add(phase);
       });
     };
 
@@ -103,8 +101,8 @@ export default function Process() {
     return () => {
       observer.disconnect();
       reducedMotion.removeEventListener("change", handleMotionChange);
-      numbers.forEach((number) => {
-        if (number.dataset.reveal === "pending") delete number.dataset.reveal;
+      phases.forEach((phase) => {
+        if (phase.dataset.reveal === "pending") delete phase.dataset.reveal;
       });
     };
   }, []);
@@ -118,13 +116,9 @@ export default function Process() {
 
         <ol className={styles.phases} role="list">
           {phases.map((phase) => (
-            <li className={styles.phase} key={phase.number}>
+            <li className={styles.phase} key={phase.number} data-process-phase={phase.number}>
               <div className={styles.phaseHeader}>
-                <div
-                  className={styles.numberClip}
-                  data-process-number={phase.number}
-                  aria-hidden="true"
-                >
+                <div className={styles.numberClip} aria-hidden="true">
                   <span className={styles.number}>{phase.number}</span>
                 </div>
                 <div className={styles.rule} aria-hidden="true" />
