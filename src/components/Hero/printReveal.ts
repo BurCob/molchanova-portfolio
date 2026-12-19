@@ -1,4 +1,4 @@
-const PRINT_MS = 5500;
+const PRINT_MS = 4500;
 const ORBIT_MS = 1200;
 const WHITE_MS = 900;
 export const PRINT_REVEAL_MS = PRINT_MS + ORBIT_MS + WHITE_MS;

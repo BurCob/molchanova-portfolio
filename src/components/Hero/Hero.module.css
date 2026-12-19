@@ -403,7 +403,7 @@ html[data-hero-print="motion"] .wordmark {
 
 html[data-hero-print="motion"] .wordmarkReveal {
   transform: translateY(112%);
-  animation: revealWordmark 1ms linear 16000ms forwards;
+  animation: revealWordmark 1ms linear 15000ms forwards;
 }
 
 html[data-hero-print="motion"] .wordmarkText {
@@ -423,9 +423,9 @@ html[data-hero-print="motion"] .hero[data-wordmark="in"] .wordmarkText {
 
 html[data-hero-print="motion"] .portraitStill {
   opacity: 0;
-  /* Full sequence is about 10s after the canvas is ready. Settle late
+  /* Full sequence is about 9s after the canvas is ready. Settle late
      enough that a slow device still sees the print, lines, and copy. */
-  animation: settlePortrait 1ms linear 16000ms forwards;
+  animation: settlePortrait 1ms linear 15000ms forwards;
 }
 
 html[data-hero-print="motion"] .portrait[data-print="live"] .portraitStill {
@@ -452,7 +452,7 @@ html[data-hero-print="motion"] .actions {
   opacity: 0;
   transform: translateY(18px);
   pointer-events: none;
-  animation: revealCopy 1ms linear 16000ms forwards;
+  animation: revealCopy 1ms linear 15000ms forwards;
 }
 
 html[data-hero-print="motion"] .hero[data-copy="in"] .title,

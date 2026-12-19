@@ -16,9 +16,9 @@ import styles from "./Hero.module.css";
 
 const WORDMARK_MS = 800;
 const COPY_REVEAL_MS = 1640;
-// Full choreography is about 10s after the canvas is ready. Keep the fallback
+// Full choreography is about 9s after the canvas is ready. Keep the fallback
 // well after that so a slow first paint cannot cut the print, lines, or copy short.
-const SETTLE_FALLBACK_MS = 16000;
+const SETTLE_FALLBACK_MS = 15000;
 
 function wait(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve) => {
