@@ -101,18 +101,60 @@
 
 .portrait {
   grid-area: portrait;
+  position: relative;
+  z-index: 0;
+  overflow: hidden;
 
   display: block;
   width: 100%;
   max-width: 440px;
   justify-self: center;
   min-width: 0;
+}
 
+.portraitStill {
+  position: relative;
+  z-index: 1;
+  display: block;
   animation: portraitFadeIn 600ms ease both;
 }
 
 .portraitImage {
+  display: block;
   width: 100%;
+}
+
+.pieces {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The plate under a moving scrap. It stays put while the scrap sways, so the
+   opening shows the collage behind the scrap instead of the page color.
+   It sits above the settled photo and stays hidden until that scrap moves. */
+.ground {
+  display: none;
+  visibility: hidden;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-image: var(--ground-mobile);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  pointer-events: none;
+}
+
+.piece {
+  position: absolute;
+  inset: 0;
+  background-image: var(--piece-mobile);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  transform-origin: var(--origin-mobile);
+  --clip-from: var(--clip-from-mobile);
+  --clip-to: var(--clip-to-mobile);
 }
 
 /* Actions */
@@ -166,6 +208,91 @@
 
   to {
     opacity: 1;
+  }
+}
+
+/* Opaque for the whole move. A fade paints the portrait, and the scraps
+   she carries, as a ghost over the shapes that are already there.
+   Each gesture starts outside the frame, or fully clipped, so the first
+   visible moment is already in motion. */
+@keyframes placeIn {
+  from {
+    opacity: 1;
+    transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--spin));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 1;
+    transform: translate3d(var(--dx), var(--dy), 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dropIn {
+  from {
+    opacity: 1;
+    transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--spin));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 1;
+    transform: translate3d(0, var(--dy), 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes drawIn {
+  from {
+    opacity: 1;
+    clip-path: inset(var(--clip-from));
+    transform: none;
+  }
+
+  to {
+    opacity: 1;
+    clip-path: inset(var(--clip-to));
+    transform: none;
+  }
+}
+
+@keyframes settlePortrait {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hidePieces {
+  /* Visibility is discrete, so a 1ms animation can finish before it flips.
+     Hold the pieces visible until the portrait swap, then hide them. */
+  0%,
+  99.9% {
+    visibility: visible;
+  }
+
+  100% {
+    visibility: hidden;
   }
 }
 
@@ -240,6 +367,17 @@
     right: 10.56%;
     width: 52.93%;
     max-width: none;
+  }
+
+  .piece {
+    background-image: var(--piece-tablet);
+    transform-origin: var(--origin-tablet);
+    --clip-from: var(--clip-from-tablet);
+    --clip-to: var(--clip-to-tablet);
+  }
+
+  .ground {
+    background-image: var(--ground-tablet);
   }
 
   .copy {
@@ -329,6 +467,17 @@
     width: calc(64.17% - clamp(0px, calc((1440px - 100vw) * 5 / 18), 67px));
   }
 
+  .piece {
+    background-image: var(--piece-desktop);
+    transform-origin: var(--origin-desktop);
+    --clip-from: var(--clip-from-desktop);
+    --clip-to: var(--clip-to-desktop);
+  }
+
+  .ground {
+    background-image: var(--ground-desktop);
+  }
+
   .actions {
     margin-block-start: 56px;
   }
@@ -343,9 +492,81 @@
 
 /* Accessibility */
 
+/* The head script sets data-collage only when script runs and motion is allowed.
+   Without JavaScript the attribute is absent, so the original photo stays. */
+html[data-collage="motion"] .portraitStill {
+  opacity: 0;
+  /* Swap to the original photo once every piece has landed. 14300ms matches
+     ASSEMBLY_SETTLE_MS. Pieces hide so they cannot tint the transparent file. */
+  animation: settlePortrait 1ms linear 14300ms forwards;
+}
+
+html[data-collage="motion"] .pieces {
+  display: block;
+  animation: hidePieces 14300ms linear forwards;
+}
+
+html[data-collage="motion"] .piece[data-assemble="in"] {
+  opacity: 0;
+  animation-duration: var(--duration);
+  animation-timing-function: cubic-bezier(0.45, 0, 0.22, 1);
+  animation-delay: var(--delay);
+  animation-fill-mode: forwards;
+}
+
+html[data-collage="motion"] .piece[data-assemble="in"][data-motion="place"] {
+  transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--spin));
+  animation-name: placeIn;
+}
+
+html[data-collage="motion"] .piece[data-assemble="in"][data-motion="slide"] {
+  transform: translate3d(var(--dx), var(--dy), 0);
+  animation-name: slideIn;
+}
+
+html[data-collage="motion"] .piece[data-assemble="in"][data-motion="drop"] {
+  transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--spin));
+  animation-name: dropIn;
+}
+
+html[data-collage="motion"] .piece[data-assemble="in"][data-motion="rise"] {
+  transform: translate3d(0, var(--dy), 0);
+  animation-name: riseIn;
+}
+
+html[data-collage="motion"] .piece[data-assemble="in"][data-motion="draw"] {
+  clip-path: inset(var(--clip-from));
+  animation-name: drawIn;
+}
+
+html[data-collage="motion"] .piece[data-assemble="no"] {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* The living scrap paints above the photo and above its behind-plate. */
+html[data-collage="motion"] .piece[data-living="on"] {
+  visibility: visible;
+  opacity: 1;
+  z-index: 3;
+}
+
+.portrait[data-idle] .ground {
+  display: block;
+  visibility: visible;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .portrait {
+  .portraitStill {
+    opacity: 1;
     animation: none;
+  }
+
+  .pieces,
+  .portrait .ground {
+    display: none;
+    visibility: hidden;
   }
 
   .projectsLink {

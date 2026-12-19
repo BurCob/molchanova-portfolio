@@ -39,24 +39,58 @@
   opacity: 0.7;
 }
 
-.numberClip[data-reveal="pending"] .number {
+.phase {
+  --phase-delay: 0ms;
+}
+
+.phase:nth-child(2) {
+  --phase-delay: 380ms;
+}
+
+.phase:nth-child(3) {
+  --phase-delay: 760ms;
+}
+
+.phase[data-reveal="pending"] .number {
   opacity: 0;
   transform: translateY(24px);
 }
 
-.numberClip[data-reveal="visible"] .number {
+.phase[data-reveal="visible"] .number {
   transform: translateY(0);
   transition-property: opacity, transform;
-  transition-duration: 700ms;
+  transition-duration: 1100ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--phase-delay);
+}
+
+.phase[data-reveal="pending"] .rule,
+.phase[data-reveal="pending"] .phaseTitle,
+.phase[data-reveal="pending"] .detail {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.phase[data-reveal="visible"] .rule,
+.phase[data-reveal="visible"] .phaseTitle,
+.phase[data-reveal="visible"] .detail {
+  transform: translateY(0);
+  transition-property: opacity, transform;
+  transition-duration: 1000ms;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.phase:nth-child(2) .numberClip[data-reveal="visible"] .number {
-  transition-delay: 250ms;
+.phase[data-reveal="visible"] .rule,
+.phase[data-reveal="visible"] .phaseTitle {
+  transition-delay: calc(var(--phase-delay) + 200ms);
 }
 
-.phase:nth-child(3) .numberClip[data-reveal="visible"] .number {
-  transition-delay: 500ms;
+.phase[data-reveal="visible"] .detail:nth-child(1) {
+  transition-delay: calc(var(--phase-delay) + 420ms);
+}
+
+.phase[data-reveal="visible"] .detail:nth-child(2) {
+  transition-delay: calc(var(--phase-delay) + 680ms);
 }
 
 .rule {
@@ -218,9 +252,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .phase:nth-child(n) .numberClip[data-reveal] .number {
-    opacity: 0.7;
+  .phase[data-reveal] .number,
+  .phase[data-reveal] .rule,
+  .phase[data-reveal] .phaseTitle,
+  .phase[data-reveal] .detail {
+    opacity: 1;
     transform: none;
     transition: none;
+  }
+
+  .phase[data-reveal] .number {
+    opacity: 0.7;
   }
 }

@@ -76,6 +76,20 @@
   min-width: 0;
 }
 
+.service[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.service[data-reveal="visible"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition-property: opacity, transform;
+  transition-duration: 1200ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
 .footer {
   display: grid;
   gap: 24px;
@@ -191,5 +205,13 @@
 
   .invitation {
     max-width: 917px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service[data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }
