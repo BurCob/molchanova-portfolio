@@ -634,6 +634,62 @@ def build_ground(
     return plate
 
 
+def floral_ground_footprint(
+    image: np.ndarray,
+    pieces: dict[str, np.ndarray],
+    footprint: np.ndarray,
+) -> np.ndarray:
+    """Cover the pale torn blend that sits just outside the hard sprite.
+
+    The sprite drops that blend, and the ground used to stop at the sprite.
+    A sway then left the pale paper edge behind as a torn outline. The plate
+    covers those blend pixels with the color behind the scrap. Scraps painted
+    in front of the floral paper stay uncovered.
+    """
+    visible = visible_rgb(image)
+    paper = np.array([247.0, 244.0, 238.0])
+    near_paper = np.linalg.norm(visible - paper, axis=2) < 155
+    front = np.zeros(footprint.shape, dtype=bool)
+    passed = False
+    for other in PIECE_ORDER:
+        if other == "floral":
+            passed = True
+            continue
+        if not passed:
+            front |= pieces[other]
+    ring = ndimage.binary_dilation(footprint, iterations=3) & ~footprint & ~front
+    pale = ring & near_paper & (image[:, :, 3] > 16)
+    return footprint | pale
+
+
+def seat_floral_edge(sprite: np.ndarray, ground: np.ndarray) -> np.ndarray:
+    """Stop a swaying scrap from growing a pale torn outline.
+
+    Rotating the sprite filters its alpha edge against the transparent texels
+    beside it. Those texels used to carry the pale paper color, so the filter
+    drew a cream rim and the opening showed that rim instead of the burgundy
+    behind the scrap. Paint the texels with the color behind the scrap. The
+    opaque torn edge stays exactly as it is.
+    """
+    opaque = sprite[:, :, 3] > 0
+    if not opaque.any():
+        return sprite
+    # A rotated hard edge filters the paper color into a pale rim. Carry two
+    # pixels of the color behind the scrap, fully opaque, so that filter blends
+    # burgundy into burgundy. The torn paper edge stays inside, unchanged.
+    has_ground = ground[:, :, 3] > 0
+    if has_ground.any():
+        _, ground_index = ndimage.distance_transform_edt(~has_ground, return_indices=True)
+        rim = ndimage.binary_dilation(opaque, iterations=2) & ~opaque
+        sprite[rim, :3] = ground[ground_index[0][rim], ground_index[1][rim], :3]
+        sprite[rim, 3] = 255
+        opaque = sprite[:, :, 3] > 0
+    distance, indices = ndimage.distance_transform_edt(~opaque, return_indices=True)
+    bleed = (~opaque) & (distance > 0) & (distance <= 3)
+    sprite[bleed, :3] = ground[ground_index[0][bleed], ground_index[1][bleed], :3]
+    return sprite
+
+
 def finish_visible_shapes(
     image: np.ndarray,
     pieces: dict[str, np.ndarray],
@@ -879,19 +935,29 @@ def main() -> None:
             min_alpha = 48 if name in {"whiteLine", "orbitTop", "orbitSide", "orbitBottom"} else 200
             mask = pieces[name] | portrait_carry if name == "woman" else pieces[name]
             sprite = raster_piece(image, mask, underpaint.get(name), min_alpha)
-            save_sprite(sprite, args.out / f"{crop}-{name}.webp")
-            kept = int((sprite[:, :, 3] == 255).sum())
-            print(f"    sprite {name:16} {kept:7d}")
             if name in IDLE_PIECES:
                 footprint = pieces[name] & (image[:, :, 3] >= min_alpha)
+                footprint = floral_ground_footprint(image, pieces, footprint)
                 halo = max(3, round(8 * image.shape[1] / 1684))
                 ground = build_ground(image, pieces, name, footprint, halo)
+                sprite = seat_floral_edge(sprite, ground)
                 Image.fromarray(ground, mode="RGBA").save(
                     args.out / f"{crop}-ground-{name}.webp",
                     format="WEBP",
-                    quality=82,
-                    method=4,
+                    lossless=True,
+                    method=6,
                 )
+            sprite_path = args.out / f"{crop}-{name}.webp"
+            if name in IDLE_PIECES:
+                # Lossless so the torn edge stays a hard alpha cut. A lossy
+                # encode softens it back into the pale rim the sway reveals.
+                Image.fromarray(sprite, mode="RGBA").save(
+                    sprite_path, format="WEBP", lossless=True, method=6
+                )
+            else:
+                save_sprite(sprite, sprite_path)
+            kept = int((sprite[:, :, 3] == 255).sum())
+            print(f"    sprite {name:16} {kept:7d}")
         if args.qa:
             save_overlay(image, pieces, args.qa / f"{crop}-overlay.png")
     print(f"\nsprites written to {args.out}")

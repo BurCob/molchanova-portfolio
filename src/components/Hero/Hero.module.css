@@ -103,6 +103,7 @@
   grid-area: portrait;
   position: relative;
   z-index: 0;
+  overflow: hidden;
 
   display: block;
   width: 100%;
@@ -152,6 +153,8 @@
   background-repeat: no-repeat;
   background-size: 100% 100%;
   transform-origin: var(--origin-mobile);
+  --clip-from: var(--clip-from-mobile);
+  --clip-to: var(--clip-to-mobile);
 }
 
 /* Actions */
@@ -208,9 +211,23 @@
   }
 }
 
-@keyframes collageIn {
-  /* Opaque for the whole move. A fade paints the portrait, and the scraps
-     she carries, as a ghost over the shapes that are already there. */
+/* Opaque for the whole move. A fade paints the portrait, and the scraps
+   she carries, as a ghost over the shapes that are already there.
+   Each gesture starts outside the frame, or fully clipped, so the first
+   visible moment is already in motion. */
+@keyframes placeIn {
+  from {
+    opacity: 1;
+    transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--spin));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slideIn {
   from {
     opacity: 1;
     transform: translate3d(var(--dx), var(--dy), 0);
@@ -218,6 +235,44 @@
 
   to {
     opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dropIn {
+  from {
+    opacity: 1;
+    transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--spin));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 1;
+    transform: translate3d(0, var(--dy), 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes drawIn {
+  from {
+    opacity: 1;
+    clip-path: inset(var(--clip-from));
+    transform: none;
+  }
+
+  to {
+    opacity: 1;
+    clip-path: inset(var(--clip-to));
     transform: none;
   }
 }
@@ -317,6 +372,8 @@
   .piece {
     background-image: var(--piece-tablet);
     transform-origin: var(--origin-tablet);
+    --clip-from: var(--clip-from-tablet);
+    --clip-to: var(--clip-to-tablet);
   }
 
   .ground {
@@ -413,6 +470,8 @@
   .piece {
     background-image: var(--piece-desktop);
     transform-origin: var(--origin-desktop);
+    --clip-from: var(--clip-from-desktop);
+    --clip-to: var(--clip-to-desktop);
   }
 
   .ground {
@@ -437,19 +496,47 @@
    Without JavaScript the attribute is absent, so the original photo stays. */
 html[data-collage="motion"] .portraitStill {
   opacity: 0;
-  /* Swap to the original photo once every piece has landed. 2940ms matches
+  /* Swap to the original photo once every piece has landed. 14300ms matches
      ASSEMBLY_SETTLE_MS. Pieces hide so they cannot tint the transparent file. */
-  animation: settlePortrait 1ms linear 2940ms forwards;
+  animation: settlePortrait 1ms linear 14300ms forwards;
 }
 
 html[data-collage="motion"] .pieces {
   display: block;
-  animation: hidePieces 2940ms linear forwards;
+  animation: hidePieces 14300ms linear forwards;
 }
 
 html[data-collage="motion"] .piece[data-assemble="in"] {
   opacity: 0;
-  animation: collageIn var(--duration) cubic-bezier(0.22, 1, 0.36, 1) var(--delay) forwards;
+  animation-duration: var(--duration);
+  animation-timing-function: cubic-bezier(0.45, 0, 0.22, 1);
+  animation-delay: var(--delay);
+  animation-fill-mode: forwards;
+}
+
+html[data-collage="motion"] .piece[data-assemble="in"][data-motion="place"] {
+  transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--spin));
+  animation-name: placeIn;
+}
+
+html[data-collage="motion"] .piece[data-assemble="in"][data-motion="slide"] {
+  transform: translate3d(var(--dx), var(--dy), 0);
+  animation-name: slideIn;
+}
+
+html[data-collage="motion"] .piece[data-assemble="in"][data-motion="drop"] {
+  transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--spin));
+  animation-name: dropIn;
+}
+
+html[data-collage="motion"] .piece[data-assemble="in"][data-motion="rise"] {
+  transform: translate3d(0, var(--dy), 0);
+  animation-name: riseIn;
+}
+
+html[data-collage="motion"] .piece[data-assemble="in"][data-motion="draw"] {
+  clip-path: inset(var(--clip-from));
+  animation-name: drawIn;
 }
 
 html[data-collage="motion"] .piece[data-assemble="no"] {
