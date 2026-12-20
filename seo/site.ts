@@ -9,7 +9,7 @@ export const seoByLocale = {
   uk: {
     title: "Тетяна Молчанова — UI/UX-дизайнерка",
     description:
-      "Тетяна Молчанова, UI/UX-дизайнерка. Створюю сайти, лендинги та інтерфейси застосунків, поєднуючи виразну естетику, продуману логіку та зручність для користувачів.",
+      "Тетяна Молчанова, UI/UX-дизайнерка. Створюю сайти, лендинги та інтерфейси застосунків, поєднуючи виразну естетику, продуману логіку та зручність.",
     ogAlt: "Тетяна Молчанова, UI/UX-дизайнерка",
     locale: "uk_UA",
     lang: "uk",
@@ -18,7 +18,7 @@ export const seoByLocale = {
   en: {
     title: "Tetiana Molchanova — UI/UX Designer",
     description:
-      "Tetiana Molchanova, UI/UX designer. I design websites, landing pages, and app interfaces, pairing a distinctive aesthetic with thoughtful logic and ease of use.",
+      "Tetiana Molchanova, UI/UX designer. I design websites, landing pages, and app interfaces with a distinctive aesthetic, thoughtful logic, and ease of use.",
     ogAlt: "Tetiana Molchanova, UI/UX designer",
     locale: "en_US",
     lang: "en",
@@ -63,19 +63,51 @@ export function siteUrl() {
 
 export function jsonLd(locale: Locale = "uk") {
   const copy = seoByLocale[locale];
+  const origin = siteOrigin();
+  const url = localeUrl(locale);
+  const personId = `${origin}/#person`;
+  const websiteId = `${origin}/#website`;
+  const image = `${origin}/og.png`;
+
   return {
     "@context": "https://schema.org",
-    "@type": "Person",
-    name: person.name,
-    alternateName: person.alternateName,
-    jobTitle: copy.jobTitle,
-    description: copy.description,
-    url: localeUrl(locale),
-    image: `${siteOrigin()}/og.png`,
-    email: `mailto:${person.email}`,
-    sameAs: [...person.sameAs],
-    knowsLanguage: ["uk", "en"],
-    inLanguage: locale,
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": personId,
+        name: person.name,
+        alternateName: person.alternateName,
+        jobTitle: copy.jobTitle,
+        description: copy.description,
+        url: `${origin}/`,
+        image,
+        email: person.email,
+        sameAs: [...person.sameAs],
+        knowsLanguage: ["uk", "en"],
+      },
+      {
+        "@type": "WebSite",
+        "@id": websiteId,
+        url: `${origin}/`,
+        name: person.name,
+        alternateName: person.alternateName,
+        description: copy.description,
+        inLanguage: ["uk", "en"],
+        publisher: { "@id": personId },
+      },
+      {
+        "@type": "ProfilePage",
+        "@id": `${url}#profile`,
+        url,
+        name: copy.title,
+        description: copy.description,
+        inLanguage: locale,
+        isPartOf: { "@id": websiteId },
+        about: { "@id": personId },
+        mainEntity: { "@id": personId },
+        primaryImageOfPage: image,
+      },
+    ],
   };
 }
 

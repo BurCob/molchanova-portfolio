@@ -49,7 +49,12 @@ export default function About() {
           >
             {links.map(({ label, href }) => (
               <li key={label}>
-                <a href={href} className={styles.link}>
+                <a
+                  href={href}
+                  className={styles.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   {label}
                   <Icon
                     name="arrow-up-right"

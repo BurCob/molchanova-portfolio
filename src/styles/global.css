@@ -54,6 +54,12 @@ body::before {
   min-height: 100vh;
 }
 
+/* Extra space after each major section, including Contact before the footer.
+   Hero keeps its original top padding so the page start does not shift. */
+main > section {
+  padding-block-end: var(--section-spacing-extra);
+}
+
 :where(:focus-visible) {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
