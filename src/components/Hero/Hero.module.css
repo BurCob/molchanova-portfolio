@@ -423,8 +423,8 @@ html[data-hero-print="motion"] .hero[data-wordmark="in"] .wordmarkText {
 
 html[data-hero-print="motion"] .portraitStill {
   opacity: 0;
-  /* Print, lines, and the overlapping copy finish about 6.6s after the
-     canvas is ready. Settle late enough that a slow device still sees them. */
+  /* Print, copy, lines, and buttons finish about 8.2s after the canvas is
+     ready. Settle late enough that a slow device still sees them. */
   animation: settlePortrait 1ms linear 15000ms forwards;
 }
 
@@ -456,23 +456,24 @@ html[data-hero-print="motion"] .actions {
 }
 
 html[data-hero-print="motion"] .hero[data-copy="in"] .title,
-html[data-hero-print="motion"] .hero[data-copy="in"] .description,
-html[data-hero-print="motion"] .hero[data-copy="in"] .actions {
+html[data-hero-print="motion"] .hero[data-copy="in"] .description {
   opacity: 1;
   transform: none;
   pointer-events: auto;
   animation: none;
   transition-property: opacity, transform;
-  transition-duration: 1200ms;
+  transition-duration: 800ms;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html[data-hero-print="motion"] .hero[data-copy="in"] .description {
-  transition-delay: 220ms;
-}
-
-html[data-hero-print="motion"] .hero[data-copy="in"] .actions {
-  transition-delay: 440ms;
+html[data-hero-print="motion"] .hero[data-actions="in"] .actions {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  animation: none;
+  transition-property: opacity, transform;
+  transition-duration: 800ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -511,7 +512,7 @@ html[data-hero-print="motion"] .hero[data-copy="in"] .actions {
   html[data-hero-print="motion"] .actions,
   html[data-hero-print="motion"] .hero[data-copy="in"] .title,
   html[data-hero-print="motion"] .hero[data-copy="in"] .description,
-  html[data-hero-print="motion"] .hero[data-copy="in"] .actions {
+  html[data-hero-print="motion"] .hero[data-actions="in"] .actions {
     opacity: 1;
     transform: none;
     pointer-events: auto;

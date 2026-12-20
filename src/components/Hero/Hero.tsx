@@ -15,10 +15,11 @@ import { startPrintReveal } from "./printReveal";
 import styles from "./Hero.module.css";
 
 const WORDMARK_MS = 800;
-const COPY_REVEAL_MS = 1640;
-// Print, lines, and the overlapping copy finish about 6.6s after the canvas is
-// ready. Keep the fallback well after that so a slow first paint cannot cut
-// the print, lines, or copy short.
+const COPY_REVEAL_MS = 800;
+const ACTIONS_REVEAL_MS = 800;
+// Print, copy, lines, and buttons finish about 8.2s after the canvas is ready.
+// Keep the fallback well after that so a slow first paint cannot cut the
+// print, copy, lines, or buttons short.
 const SETTLE_FALLBACK_MS = 15000;
 
 function wait(ms: number, signal: AbortSignal) {
@@ -71,6 +72,7 @@ export default function Hero() {
       section.dataset.wordmark = "in";
       portrait.dataset.print = "settled";
       section.dataset.copy = "in";
+      section.dataset.actions = "in";
     };
 
     const fallback = window.setTimeout(() => {
@@ -89,13 +91,6 @@ export default function Hero() {
     const run = async () => {
       section.dataset.wordmark = "in";
       const wordmarkReady = wait(WORDMARK_MS, abort.signal);
-      let copyReveal: Promise<void> | null = null;
-
-      const revealCopy = () => {
-        if (abort.signal.aborted || finished || copyReveal) return;
-        section.dataset.copy = "in";
-        copyReveal = wait(COPY_REVEAL_MS, abort.signal);
-      };
 
       try {
         await startPrintReveal(
@@ -105,12 +100,17 @@ export default function Hero() {
             if (!abort.signal.aborted) portrait.dataset.print = "live";
           },
           wordmarkReady,
-          revealCopy,
+          async () => {
+            if (abort.signal.aborted || finished) return;
+            section.dataset.copy = "in";
+            await wait(COPY_REVEAL_MS, abort.signal);
+            if (!abort.signal.aborted && !finished) section.dataset.lines = "drawing";
+          },
         );
         if (abort.signal.aborted || finished) return;
         portrait.dataset.print = "settled";
-        if (!copyReveal) revealCopy();
-        if (copyReveal) await copyReveal;
+        section.dataset.actions = "in";
+        await wait(ACTIONS_REVEAL_MS, abort.signal);
         if (!abort.signal.aborted) finished = true;
       } catch {
         revealAll();

@@ -1,7 +1,6 @@
 const PRINT_MS = 4500;
 const ORBIT_MS = 1200;
 const WHITE_MS = 900;
-export const PRINT_REVEAL_MS = PRINT_MS + ORBIT_MS + WHITE_MS;
 
 /** CSS-pixel size of each magazine stipple cluster. Scaled up on 2x plates. */
 const GRAIN_CELL = 8;
@@ -216,12 +215,55 @@ function stampStroke(
   }
 }
 
+function runAnimation(
+  signal: AbortSignal,
+  duration: number,
+  draw: (elapsed: number) => void,
+) {
+  return new Promise<void>((resolve, reject) => {
+    let frameId = 0;
+    const started = performance.now();
+
+    const stop = () => {
+      window.cancelAnimationFrame(frameId);
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    };
+
+    const onAbort = () => stop();
+    signal.addEventListener("abort", onAbort);
+
+    const tick = (now: number) => {
+      if (signal.aborted) {
+        stop();
+        return;
+      }
+
+      try {
+        const elapsed = now - started;
+        draw(elapsed);
+        if (elapsed >= duration) {
+          stop();
+          return;
+        }
+        frameId = window.requestAnimationFrame(tick);
+      } catch (error) {
+        window.cancelAnimationFrame(frameId);
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      }
+    };
+
+    frameId = window.requestAnimationFrame(tick);
+  });
+}
+
 export async function startPrintReveal(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   onReady?: () => void,
   beforeStart?: Promise<void>,
-  onLinesStart?: () => void,
+  afterPrint?: () => Promise<void> | void,
 ): Promise<void> {
   const context = canvas.getContext("2d", { alpha: true });
   if (!context) throw new Error("Canvas is unavailable");
@@ -265,69 +307,41 @@ export async function startPrintReveal(
   if (signal.aborted) return;
   onReady?.();
 
-  const started = performance.now();
-
-  await new Promise<void>((resolve, reject) => {
-    let frameId = 0;
-
-    const stop = () => {
-      window.cancelAnimationFrame(frameId);
-      signal.removeEventListener("abort", onAbort);
-      resolve();
-    };
-
-    const onAbort = () => stop();
-    signal.addEventListener("abort", onAbort);
-
-    let linesStarted = false;
-
-    const tick = (now: number) => {
-      if (signal.aborted) {
-        stop();
-        return;
-      }
-
-      try {
-        const elapsed = now - started;
-        if (elapsed < PRINT_MS) {
-          paintPrint(frame.data, plate.data, paper.data, width, height, elapsed / PRINT_MS, grainCell);
-        } else {
-          if (!linesStarted) {
-            linesStarted = true;
-            onLinesStart?.();
-          }
-          frame.data.set(plate.data);
-          const lineElapsed = elapsed - PRINT_MS;
-          if (lineElapsed < ORBIT_MS) {
-            stampStroke(frame.data, original.data, orbits, easeInOut(lineElapsed / ORBIT_MS));
-          } else {
-            stampStroke(frame.data, original.data, orbits, 1);
-            const whiteElapsed = lineElapsed - ORBIT_MS;
-            stampStroke(
-              frame.data,
-              original.data,
-              white,
-              easeInOut(Math.min(1, whiteElapsed / WHITE_MS)),
-            );
-          }
-        }
-
-        context.putImageData(frame, 0, 0);
-
-        if (elapsed >= PRINT_REVEAL_MS) {
-          context.drawImage(originalImage, 0, 0, width, height);
-          stop();
-          return;
-        }
-
-        frameId = window.requestAnimationFrame(tick);
-      } catch (error) {
-        window.cancelAnimationFrame(frameId);
-        signal.removeEventListener("abort", onAbort);
-        reject(error);
-      }
-    };
-
-    frameId = window.requestAnimationFrame(tick);
+  await runAnimation(signal, PRINT_MS, (elapsed) => {
+    paintPrint(
+      frame.data,
+      plate.data,
+      paper.data,
+      width,
+      height,
+      Math.min(1, elapsed / PRINT_MS),
+      grainCell,
+    );
+    context.putImageData(frame, 0, 0);
   });
+  if (signal.aborted) return;
+
+  frame.data.set(plate.data);
+  context.putImageData(frame, 0, 0);
+  if (afterPrint) await afterPrint();
+  if (signal.aborted) return;
+
+  await runAnimation(signal, ORBIT_MS + WHITE_MS, (elapsed) => {
+    frame.data.set(plate.data);
+    if (elapsed < ORBIT_MS) {
+      stampStroke(frame.data, original.data, orbits, easeInOut(elapsed / ORBIT_MS));
+    } else {
+      stampStroke(frame.data, original.data, orbits, 1);
+      stampStroke(
+        frame.data,
+        original.data,
+        white,
+        easeInOut(Math.min(1, (elapsed - ORBIT_MS) / WHITE_MS)),
+      );
+    }
+    context.putImageData(frame, 0, 0);
+  });
+  if (signal.aborted) return;
+
+  context.drawImage(originalImage, 0, 0, width, height);
 }
