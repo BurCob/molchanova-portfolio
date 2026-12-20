@@ -70,6 +70,7 @@ export interface Messages {
     title: string;
     description: string;
     openCase: string;
+    openCaseHover: string;
     items: {
       "old-lion": ProjectCopy;
       pagefolk: ProjectCopy;

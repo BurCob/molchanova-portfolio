@@ -85,8 +85,13 @@
   font-family: var(--font-playfair);
   font-size: var(--fs-heading-hero);
   font-weight: var(--fw-regular);
-  line-height: normal;
+  line-height: 1.35;
   min-height: calc(2 * 1.35em);
+}
+
+.title em {
+  font-style: italic;
+  font-weight: inherit;
 }
 
 /* Description */

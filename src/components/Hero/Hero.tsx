@@ -15,7 +15,13 @@ import portraitTablet2x from "../../assets/images/hero/portrait-tablet@2x.webp";
 import portraitDesktop from "../../assets/images/hero/portrait-desktop.webp";
 import portraitDesktop2x from "../../assets/images/hero/portrait-desktop@2x.webp";
 
-import { lockSplitBox, padSplitMasks, unlockSplitBox } from "../../lib/splitLayout";
+import {
+  countTextLines,
+  lockSplitBox,
+  padSplitMasks,
+  unlockSplitBox,
+  waitForFontsAndLayout,
+} from "../../lib/splitLayout";
 import { revertHeroSplit, revertHeroSplits, trackHeroSplit } from "./heroSplits";
 import { startPrintReveal } from "./printReveal";
 import styles from "./Hero.module.css";
@@ -136,30 +142,42 @@ export default function Hero() {
       reducedMotion.addEventListener("change", onMotionChange);
 
       const splitLines = (element: HTMLElement, yPercent: number) => {
+        const naturalLines = Math.max(1, countTextLines(element));
         const lockedHeight = element.getBoundingClientRect().height;
-        const split = SplitText.create(element, {
-          type: "lines",
-          mask: "lines",
-          autoSplit: true,
-          linesClass: "hero-line",
-          onSplit(self) {
-            self.lines.forEach((line) => {
-              (line as HTMLElement).dataset.heroLine = "true";
-            });
-            padSplitMasks(self.masks);
-            gsap.set(self.lines, copyRevealed ? { yPercent: 0, opacity: 1 } : { yPercent, opacity: 0 });
-            lockSplitBox(element, lockedHeight);
-          },
-        });
+
+        const createSplit = () =>
+          SplitText.create(element, {
+            type: "lines",
+            mask: "lines",
+            autoSplit: false,
+            linesClass: "hero-line",
+            onSplit(self) {
+              self.lines.forEach((line) => {
+                (line as HTMLElement).dataset.heroLine = "true";
+              });
+              padSplitMasks(self.masks);
+              gsap.set(self.lines, copyRevealed ? { yPercent: 0, opacity: 1 } : { yPercent, opacity: 0 });
+              lockSplitBox(element, lockedHeight);
+            },
+          });
+
+        let split = createSplit();
         padSplitMasks(split.masks);
-        lockSplitBox(element, lockedHeight);
+
+        if (split.lines.length !== naturalLines) {
+          split.revert();
+          split = createSplit();
+          padSplitMasks(split.masks);
+        }
+
+        lockSplitBox(element, Math.max(lockedHeight, element.getBoundingClientRect().height));
         splits.push(trackHeroSplit(split));
         return split;
       };
 
       const run = async () => {
         try {
-          await document.fonts.ready;
+          await waitForFontsAndLayout();
           if (abort.signal.aborted || finished) return;
 
           const desktopWordmark = window.matchMedia("(min-width: 768px)").matches;

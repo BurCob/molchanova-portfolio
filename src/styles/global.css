@@ -23,9 +23,19 @@ html::-webkit-scrollbar-thumb:hover {
   background: #20372f;
 }
 
+#top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100svh;
   font-family: var(--font-manrope);
   color: var(--color-text);
   font-weight: var(--fw-regular);
@@ -52,6 +62,7 @@ body::before {
 
 #root {
   min-height: 100vh;
+  min-height: 100svh;
 }
 
 /* Extra space after each major section, including Contact before the footer.
@@ -82,11 +93,11 @@ main > section {
 .reveal-line,
 .reveal-word,
 .hero-line {
-  padding-block: 0;
+  padding-block: 0.04em 0.08em;
 }
 
 .hero-line-mask,
 .reveal-line-mask,
 .reveal-word-mask {
-  margin-block: 0;
+  overflow: clip;
 }

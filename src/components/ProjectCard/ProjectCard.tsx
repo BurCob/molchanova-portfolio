@@ -26,16 +26,21 @@ export default function ProjectCard({ project }: { project: Project }) {
         rel="noopener noreferrer"
         aria-label={`${project.title} — ${copy.description}. ${messages.projects.openCase}`}
       >
-        <img
-          className={styles.image}
-          src={project.image}
-          srcSet={`${project.image} 1x, ${project.image2x} 2x`}
-          alt={copy.imageAlt}
-          width={289}
-          height={226}
-          loading="lazy"
-          decoding="async"
-        />
+        <div className={styles.media}>
+          <img
+            className={styles.image}
+            src={project.image}
+            srcSet={`${project.image} 1x, ${project.image2x} 2x`}
+            alt={copy.imageAlt}
+            width={289}
+            height={226}
+            loading="lazy"
+            decoding="async"
+          />
+          <span className={styles.openLabel} aria-hidden="true">
+            {messages.projects.openCaseHover}
+          </span>
+        </div>
         <div className={styles.caption}>
           <h3 className={styles.title} data-reveal-card-title="">
             {project.title}

@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useSectionTextReveal } from "../../hooks/useSectionTextReveal";
 import Container from "../Container/Container";
@@ -22,6 +22,16 @@ export default function FinalCta() {
   const [fileCount, setFileCount] = useState(0);
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
   const [contactError, setContactError] = useState("");
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+
+  const resizeDescription = (element: HTMLTextAreaElement) => {
+    element.style.height = "auto";
+    element.style.height = `${element.scrollHeight}px`;
+  };
+
+  useLayoutEffect(() => {
+    if (descriptionRef.current) resizeDescription(descriptionRef.current);
+  }, [locale]);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -112,11 +122,13 @@ export default function FinalCta() {
               </label>
               <div className={styles.descriptionField}>
                 <textarea
+                  ref={descriptionRef}
                   id="project-description"
                   name="description"
                   className={styles.textarea}
                   placeholder={copy.taskPlaceholder}
                   rows={1}
+                  onInput={(event) => resizeDescription(event.currentTarget)}
                 />
                 <label className={styles.attachment}>
                   <Icon name="attachment" size={17} />
