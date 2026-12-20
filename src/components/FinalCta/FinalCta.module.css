@@ -240,10 +240,13 @@
 .textarea {
   width: 100%;
   min-width: 0;
+  min-height: 1.4em;
   padding: 0;
   border: 0;
   background: transparent;
-  resize: vertical;
+  overflow: hidden;
+  resize: none;
+  field-sizing: content;
 }
 
 .fileStatus {
@@ -269,7 +272,6 @@
 
 @media (width < 768px) {
   .textarea {
-    resize: none;
     padding-inline-end: 2px;
     padding-block-end: 2px;
   }
@@ -456,7 +458,9 @@
 
   .invitation {
     gap: 0;
-    padding: 122px 68px 20px;
+    justify-content: flex-start;
+    min-height: 100%;
+    padding: 122px 68px 28px;
   }
 
   .title em {
@@ -472,7 +476,8 @@
 
   .contacts {
     column-gap: 28px;
-    margin-block-start: 71px;
+    margin-block-start: auto;
+    padding-block-start: 32px;
     line-height: normal;
   }
 

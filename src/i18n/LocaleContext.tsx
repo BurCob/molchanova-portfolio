@@ -75,29 +75,43 @@ function currentAnchor() {
   return current ? `#${current.id}` : window.location.hash;
 }
 
-function restoreScroll(hash: string, scrollY: number) {
-  const max = Math.max(
-    0,
-    document.documentElement.scrollHeight - window.innerHeight,
-  );
-  const nextY = Math.max(0, Math.min(scrollY, max));
-  window.scrollTo({ top: nextY, behavior: "instant" });
+function restoreAnchoredScroll(anchor: {
+  hash: string;
+  y: number;
+  sectionId: string | null;
+  sectionTop: number;
+}) {
+  const html = document.documentElement;
+  const previousBehavior = html.style.scrollBehavior;
+  html.style.scrollBehavior = "auto";
 
-  if (!hash || hash === "#top") return;
+  const max = Math.max(0, html.scrollHeight - window.innerHeight);
 
-  const section = document.getElementById(hash.slice(1));
-  if (!section) return;
+  if (!anchor.sectionId || anchor.hash === "#top" || anchor.y < 20) {
+    window.scrollTo({
+      top: Math.max(0, Math.min(anchor.y < 20 ? 0 : anchor.y, max)),
+      behavior: "instant",
+    });
+    html.style.scrollBehavior = previousBehavior;
+    return;
+  }
 
-  const rect = section.getBoundingClientRect();
-  const line = headerHeight() + 12;
-  if (rect.bottom > line && rect.top < window.innerHeight) return;
+  const section = document.getElementById(anchor.sectionId);
+  if (!section) {
+    window.scrollTo({
+      top: Math.max(0, Math.min(anchor.y, max)),
+      behavior: "instant",
+    });
+    html.style.scrollBehavior = previousBehavior;
+    return;
+  }
 
-  const desired =
-    section.getBoundingClientRect().top + window.scrollY - headerHeight();
+  const delta = section.getBoundingClientRect().top - anchor.sectionTop;
   window.scrollTo({
-    top: Math.max(0, Math.min(desired, max)),
+    top: Math.max(0, Math.min(window.scrollY + delta, max)),
     behavior: "instant",
   });
+  html.style.scrollBehavior = previousBehavior;
 }
 
 export function LocaleProvider({
@@ -108,14 +122,26 @@ export function LocaleProvider({
   children: ReactNode;
 }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
-  const pendingScroll = useRef<{ hash: string; y: number } | null>(null);
+  const pendingScroll = useRef<{
+    hash: string;
+    y: number;
+    sectionId: string | null;
+    sectionTop: number;
+  } | null>(null);
 
   const setLocale = useCallback(
     (next: Locale) => {
       if (next === locale) return;
 
       const hash = currentAnchor();
-      pendingScroll.current = { hash, y: window.scrollY };
+      const sectionId = hash && hash !== "#top" ? hash.slice(1) : null;
+      const section = sectionId ? document.getElementById(sectionId) : null;
+      pendingScroll.current = {
+        hash,
+        y: window.scrollY,
+        sectionId,
+        sectionTop: section?.getBoundingClientRect().top ?? 0,
+      };
       rememberLocale(next);
 
       const path = pathForLocale(next);
@@ -132,7 +158,23 @@ export function LocaleProvider({
     const pending = pendingScroll.current;
     if (!pending) return;
     pendingScroll.current = null;
-    restoreScroll(pending.hash, pending.y);
+
+    const restore = () => restoreAnchoredScroll(pending);
+    restore();
+
+    let frame2 = 0;
+    const frame1 = window.requestAnimationFrame(() => {
+      restore();
+      frame2 = window.requestAnimationFrame(restore);
+    });
+    const timeout = window.setTimeout(restore, 80);
+    void document.fonts.ready.then(restore);
+
+    return () => {
+      window.cancelAnimationFrame(frame1);
+      window.cancelAnimationFrame(frame2);
+      window.clearTimeout(timeout);
+    };
   }, [locale]);
 
   useEffect(() => {

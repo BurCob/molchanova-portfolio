@@ -7,6 +7,7 @@ import {
   padSplitMasks,
   unlockSplitBox,
   unlockSplitBoxes,
+  waitForFontsAndLayout,
 } from "./splitLayout";
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
@@ -170,6 +171,7 @@ export function hideSectionRevealTargets(section: HTMLElement) {
         "[data-reveal-ink]",
         "[data-reveal-form-heading]",
         "[data-reveal-label]",
+        "[data-reveal-card]",
       ].join(","),
     ),
   );
@@ -181,9 +183,9 @@ export async function runPreset(
   sectionId: string,
 ) {
   hideSectionRevealTargets(section);
-  await document.fonts.ready;
+  await waitForFontsAndLayout();
   if (prefersReducedMotion()) {
-    showTargets(queryAll(section, "[data-reveal-heading], [data-reveal-copy], [data-reveal-note], [data-reveal-kicker], [data-reveal-index], [data-reveal-card-title], [data-reveal-card-copy], [data-reveal-item-title], [data-reveal-item-copy], [data-reveal-step-number], [data-reveal-step-title], [data-reveal-step-copy], [data-reveal-ink], [data-reveal-form-heading], [data-reveal-label]"));
+    showTargets(queryAll(section, "[data-reveal-heading], [data-reveal-copy], [data-reveal-note], [data-reveal-kicker], [data-reveal-index], [data-reveal-card], [data-reveal-card-title], [data-reveal-card-copy], [data-reveal-item-title], [data-reveal-item-copy], [data-reveal-step-number], [data-reveal-step-title], [data-reveal-step-copy], [data-reveal-ink], [data-reveal-form-heading], [data-reveal-label]"));
     section.dataset.textReveal = "done";
     return () => undefined;
   }
@@ -223,7 +225,7 @@ export async function runPreset(
     if (heading) rememberIntro([heading]);
     if (copy) rememberIntro([copy]);
     cards.forEach((card) => {
-      remember(queryAll(card, "[data-reveal-card-title], [data-reveal-card-copy]"));
+      remember([card, ...queryAll(card, "[data-reveal-card-title], [data-reveal-card-copy]")]);
     });
 
     if (revealedSections.has(introId)) {
@@ -259,14 +261,23 @@ export async function runPreset(
       triggers.push(createOnceTrigger(heading ?? section, "top 84%", () => intro.play()));
     }
 
-    cards.forEach((card, index) => {
+    const startedCards = new Set<HTMLElement>();
+
+    const revealCard = (card: HTMLElement, index: number, staggerIndex: number) => {
       const cardId = `${sectionId}:card:${index}`;
-      if (revealedSections.has(cardId)) {
-        showTargets(
-          queryAll(card, "[data-reveal-card-title], [data-reveal-card-copy]"),
-        );
+      const surface = card.querySelector<HTMLElement>("a");
+      if (revealedSections.has(cardId) || startedCards.has(card)) {
+        if (revealedSections.has(cardId)) {
+          gsap.set(card, { opacity: 1, clearProps: "opacity" });
+          if (surface) gsap.set(surface, { clearProps: "translate" });
+          showTargets(
+            queryAll(card, "[data-reveal-card-title], [data-reveal-card-copy]"),
+          );
+        }
         return;
       }
+      startedCards.add(card);
+
       const title = card.querySelector<HTMLElement>("[data-reveal-card-title]");
       const description = card.querySelector<HTMLElement>("[data-reveal-card-copy]");
       const cardSplits = [title, description]
@@ -275,27 +286,76 @@ export async function runPreset(
       cardSplits.forEach(({ split }) => gsap.set(split.lines, { yPercent: 110 }));
       if (title) gsap.set(title, { opacity: 1 });
       if (description) gsap.set(description, { opacity: 1 });
-      const cardTween = gsap.timeline({ paused: true }).to(
+      gsap.set(card, { opacity: 0 });
+      if (surface) gsap.set(surface, { translate: "0 18px" });
+
+      const delay = staggerIndex * 0.1;
+      const cardTween = gsap.timeline({ delay });
+      cardTween.to(card, { opacity: 1, duration: 0.46, ease: "power2.out" }, 0);
+      if (surface) {
+        cardTween.to(
+          surface,
+          { translate: "0 0px", duration: 0.5, ease: "power3.out" },
+          0,
+        );
+      }
+      cardTween.to(
         cardSplits.flatMap(({ split }) => split.lines),
         {
           yPercent: 0,
-          duration: 1.15,
-          stagger: 0.1,
+          duration: 0.68,
+          stagger: 0.05,
           ease: "power3.out",
-          onComplete: () => {
-            cardSplits.forEach(({ split, element }) => revertPrepared(split, element));
-            showTargets(
-              [title, description].filter((element): element is HTMLElement =>
-                Boolean(element),
-              ),
-            );
-            revealedSections.add(cardId);
-          },
         },
+        0.04,
       );
+      cardTween.eventCallback("onComplete", () => {
+        cardSplits.forEach(({ split, element }) => revertPrepared(split, element));
+        showTargets(
+          [title, description].filter((element): element is HTMLElement =>
+            Boolean(element),
+          ),
+        );
+        gsap.set(card, { clearProps: "opacity" });
+        if (surface) gsap.set(surface, { clearProps: "translate" });
+        revealedSections.add(cardId);
+      });
       splits.push(...cardSplits);
-      triggers.push(createOnceTrigger(card, "top 86%", () => cardTween.play()));
+    };
+
+    const revealVisibleOrPassedCards = () => {
+      const pending = cards.filter((card, index) => {
+        if (revealedSections.has(`${sectionId}:card:${index}`) || startedCards.has(card)) {
+          return false;
+        }
+        const rect = card.getBoundingClientRect();
+        return rect.top < window.innerHeight * 0.94 || rect.bottom < 0;
+      });
+      pending.forEach((card, staggerIndex) => {
+        revealCard(card, cards.indexOf(card), staggerIndex);
+      });
+    };
+
+    cards.forEach((card, index) => {
+      if (revealedSections.has(`${sectionId}:card:${index}`)) {
+        gsap.set(card, { opacity: 1, clearProps: "opacity" });
+        showTargets(
+          queryAll(card, "[data-reveal-card-title], [data-reveal-card-copy]"),
+        );
+      }
     });
+
+    revealVisibleOrPassedCards();
+    triggers.push(
+      ScrollTrigger.create({
+        trigger: section,
+        start: "top bottom",
+        end: "bottom top",
+        onEnter: revealVisibleOrPassedCards,
+        onEnterBack: revealVisibleOrPassedCards,
+        onUpdate: revealVisibleOrPassedCards,
+      }),
+    );
   }
 
   if (preset === "editorial-sweep") {

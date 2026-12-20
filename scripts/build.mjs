@@ -43,9 +43,9 @@ function injectApp(template, rendered) {
     throw new Error("HTML template has no empty #root to prerender into");
   }
 
-  if (!appHtml.startsWith("<header")) {
+  if (!appHtml.startsWith('<div id="top"></div><header') && !appHtml.startsWith("<header")) {
     throw new Error(
-      `Prerendered #root should start with the header, got: ${appHtml.slice(0, 120)}`,
+      `Prerendered #root should start with the top anchor and header, got: ${appHtml.slice(0, 120)}`,
     );
   }
 

@@ -44,6 +44,9 @@ export default function ProjectCard({ project }: { project: Project }) {
             {copy.description}
           </p>
         </div>
+        <span className={styles.openLabel} aria-hidden="true">
+          {messages.projects.openCaseHover}
+        </span>
       </a>
       <img
         className={styles.clip}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocale } from "../../i18n/LocaleContext";
+import { handleBackToTop } from "../../lib/scroll";
 import Container from "../Container/Container";
 import CtaLink from "../CtaLink/CtaLink";
 import Icon from "../Icon/Icon";
@@ -32,7 +33,6 @@ export default function Header() {
   return (
     <header
       className={styles.header}
-      id="top"
       data-compact={isCompact ? "true" : "false"}
       data-menu-open={isMenuOpen ? "true" : "false"}
     >
@@ -41,7 +41,10 @@ export default function Header() {
           href="#top"
           className={styles.logo}
           aria-label={messages.header.logoLabel}
-          onClick={closeMenu}
+          onClick={(event) => {
+            closeMenu();
+            handleBackToTop(event);
+          }}
         >
           TM.
         </a>

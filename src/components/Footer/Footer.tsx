@@ -1,4 +1,5 @@
 import { useLocale } from "../../i18n/LocaleContext";
+import { handleBackToTop } from "../../lib/scroll";
 import Container from "../Container/Container";
 import Icon from "../Icon/Icon";
 import type { IconName } from "../Icon/Icon";
@@ -28,7 +29,12 @@ export default function Footer() {
   return (
     <footer className={styles.footer}>
       <Container className={styles.container}>
-        <a href="#top" className={styles.logo} aria-label={messages.footer.logoLabel}>
+        <a
+          href="#top"
+          className={styles.logo}
+          aria-label={messages.footer.logoLabel}
+          onClick={handleBackToTop}
+        >
           TM.
         </a>
 
@@ -55,7 +61,7 @@ export default function Footer() {
 
         <p className={styles.copyright}>{messages.footer.copyright}</p>
 
-        <a href="#top" className={styles.backToTop}>
+        <a href="#top" className={styles.backToTop} onClick={handleBackToTop}>
           {messages.footer.backToTop} <Icon name="arrow-up" size={21} />
         </a>
       </Container>

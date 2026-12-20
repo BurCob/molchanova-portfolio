@@ -8,6 +8,7 @@
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -23,6 +24,31 @@
     translate var(--transition-duration) var(--transition-easing),
     transform var(--transition-duration) var(--transition-easing),
     box-shadow var(--transition-duration) var(--transition-easing);
+}
+
+.openLabel {
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-vine) 55%, transparent);
+  border-radius: 999px;
+  background-color: rgb(255 254 251 / 0.94);
+  color: var(--color-forest-ink);
+  font-size: 12px;
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 6px;
+  transition:
+    opacity var(--hover-duration) var(--hover-easing),
+    translate var(--hover-duration) var(--hover-easing);
 }
 
 .image {
@@ -157,9 +183,26 @@
   }
 }
 
+@media (hover: hover) {
+  .card:hover .openLabel,
+  .card:focus-visible .openLabel {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
 @media (hover: none) and (pointer: coarse) {
   .card:active {
     transform: rotate(var(--card-angle)) scale(0.98);
+  }
+}
+
+@media (width < 768px) {
+  .card,
+  .card:hover,
+  .card:active,
+  .clip {
+    transform: none;
   }
 }
 
@@ -177,5 +220,17 @@
   .card:hover,
   .card:active {
     transform: rotate(var(--card-angle));
+  }
+
+  .openLabel {
+    transition: none;
+    translate: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (width < 768px) {
+  .card:hover,
+  .card:active {
+    transform: none;
   }
 }

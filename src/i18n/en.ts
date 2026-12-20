@@ -35,6 +35,7 @@ export const en: Messages = {
     description:
       "From first ideas to considered interfaces. A selection of projects where creativity, logic, and attention to detail come together.",
     openCase: "Open the case study in a new tab",
+    openCaseHover: "Open case",
     items: {
       "old-lion": {
         description: "Community landing page",
