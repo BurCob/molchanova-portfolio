@@ -410,21 +410,19 @@ html[data-hero-print="motion"] .wordmarkText {
   letter-spacing: 0.04em;
 }
 
-html[data-hero-print="motion"] .hero[data-wordmark="in"] .wordmarkReveal {
+html[data-hero-print="motion"] .hero[data-hero-settled="true"] .wordmarkReveal {
   transform: none;
   animation: none;
-  transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html[data-hero-print="motion"] .hero[data-wordmark="in"] .wordmarkText {
+html[data-hero-print="motion"] .hero[data-hero-settled="true"] .wordmarkText {
   letter-spacing: -0.03em;
-  transition: letter-spacing 800ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html[data-hero-print="motion"] .portraitStill {
   opacity: 0;
-  /* Full sequence is about 9s after the canvas is ready. Settle late
-     enough that a slow device still sees the print, lines, and copy. */
+  /* Print, copy, lines, and buttons finish about 8.2s after the canvas is
+     ready. Settle late enough that a slow device still sees them. */
   animation: settlePortrait 1ms linear 15000ms forwards;
 }
 
@@ -448,31 +446,36 @@ html[data-hero-print="motion"] .portrait[data-print="settled"] .portraitPrint {
 
 html[data-hero-print="motion"] .title,
 html[data-hero-print="motion"] .description,
-html[data-hero-print="motion"] .actions {
+html[data-hero-print="motion"] .cta,
+html[data-hero-print="motion"] .projectsLink {
   opacity: 0;
-  transform: translateY(18px);
-  pointer-events: none;
   animation: revealCopy 1ms linear 15000ms forwards;
 }
 
+html[data-hero-print="motion"] .cta,
+html[data-hero-print="motion"] .projectsLink {
+  pointer-events: none;
+}
+
 html[data-hero-print="motion"] .hero[data-copy="in"] .title,
-html[data-hero-print="motion"] .hero[data-copy="in"] .description,
-html[data-hero-print="motion"] .hero[data-copy="in"] .actions {
+html[data-hero-print="motion"] .hero[data-copy="in"] .description {
+  animation: none;
+}
+
+html[data-hero-print="motion"] .hero[data-actions="in"] .cta,
+html[data-hero-print="motion"] .hero[data-actions="in"] .projectsLink {
+  pointer-events: auto;
+  animation: none;
+}
+
+html[data-hero-print="motion"] .hero[data-hero-settled="true"] .title,
+html[data-hero-print="motion"] .hero[data-hero-settled="true"] .description,
+html[data-hero-print="motion"] .hero[data-hero-settled="true"] .cta,
+html[data-hero-print="motion"] .hero[data-hero-settled="true"] .projectsLink {
   opacity: 1;
   transform: none;
   pointer-events: auto;
   animation: none;
-  transition-property: opacity, transform;
-  transition-duration: 1200ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-html[data-hero-print="motion"] .hero[data-copy="in"] .description {
-  transition-delay: 220ms;
-}
-
-html[data-hero-print="motion"] .hero[data-copy="in"] .actions {
-  transition-delay: 440ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -494,24 +497,30 @@ html[data-hero-print="motion"] .hero[data-copy="in"] .actions {
   }
 
   html[data-hero-print="motion"] .wordmarkReveal,
-  html[data-hero-print="motion"] .hero[data-wordmark="in"] .wordmarkReveal {
+  html[data-hero-print="motion"] .hero[data-hero-settled="true"] .wordmarkReveal {
     transform: none;
     animation: none;
     transition: none;
   }
 
   html[data-hero-print="motion"] .wordmarkText,
-  html[data-hero-print="motion"] .hero[data-wordmark="in"] .wordmarkText {
+  html[data-hero-print="motion"] .hero[data-hero-settled="true"] .wordmarkText {
     letter-spacing: -0.03em;
     transition: none;
   }
 
   html[data-hero-print="motion"] .title,
   html[data-hero-print="motion"] .description,
-  html[data-hero-print="motion"] .actions,
+  html[data-hero-print="motion"] .cta,
+  html[data-hero-print="motion"] .projectsLink,
   html[data-hero-print="motion"] .hero[data-copy="in"] .title,
   html[data-hero-print="motion"] .hero[data-copy="in"] .description,
-  html[data-hero-print="motion"] .hero[data-copy="in"] .actions {
+  html[data-hero-print="motion"] .hero[data-actions="in"] .cta,
+  html[data-hero-print="motion"] .hero[data-actions="in"] .projectsLink,
+  html[data-hero-print="motion"] .hero[data-hero-settled="true"] .title,
+  html[data-hero-print="motion"] .hero[data-hero-settled="true"] .description,
+  html[data-hero-print="motion"] .hero[data-hero-settled="true"] .cta,
+  html[data-hero-print="motion"] .hero[data-hero-settled="true"] .projectsLink {
     opacity: 1;
     transform: none;
     pointer-events: auto;
