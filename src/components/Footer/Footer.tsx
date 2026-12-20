@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import Container from "../Container/Container";
 import Icon from "../Icon/Icon";
 import type { IconName } from "../Icon/Icon";
@@ -22,21 +23,27 @@ const socialLinks: readonly { label: string; href: string; icon: IconName }[] = 
 ];
 
 export default function Footer() {
+  const { messages } = useLocale();
+
   return (
     <footer className={styles.footer}>
       <Container className={styles.container}>
-        <a href="#top" className={styles.logo} aria-label="На початок сторінки">
+        <a href="#top" className={styles.logo} aria-label={messages.footer.logoLabel}>
           TM.
         </a>
 
-        <ul className={styles.socials} role="list" aria-label="Соціальні мережі">
+        <ul
+          className={styles.socials}
+          role="list"
+          aria-label={messages.footer.socialsLabel}
+        >
           {socialLinks.map(({ label, href, icon }) => (
             <li key={icon}>
               <a
                 href={href}
                 className={styles.socialLink}
                 data-platform={icon}
-                aria-label={`${label} — відкрити в новій вкладці`}
+                aria-label={`${label} — ${messages.footer.openInNewTab}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -46,10 +53,10 @@ export default function Footer() {
           ))}
         </ul>
 
-        <p className={styles.copyright}>© 2026 Tetiana Molchanova</p>
+        <p className={styles.copyright}>{messages.footer.copyright}</p>
 
         <a href="#top" className={styles.backToTop}>
-          Нагору <Icon name="arrow-up" size={21} />
+          {messages.footer.backToTop} <Icon name="arrow-up" size={21} />
         </a>
       </Container>
     </footer>

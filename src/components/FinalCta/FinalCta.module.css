@@ -246,6 +246,27 @@
   resize: vertical;
 }
 
+.fileStatus {
+  justify-self: end;
+  color: var(--color-vine);
+  font-size: var(--fs-hint);
+  line-height: normal;
+}
+
+.error,
+.success {
+  font-size: var(--fs-hint);
+  line-height: 1.4;
+}
+
+.error {
+  color: var(--color-error);
+}
+
+.success {
+  color: var(--color-forest-ink);
+}
+
 @media (width < 768px) {
   .textarea {
     resize: none;

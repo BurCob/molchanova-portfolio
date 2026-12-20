@@ -14,12 +14,6 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/entry-server.tsx'],
-    rules: {
-      'react-refresh/only-export-components': 'off',
-    },
-  },
-  {
     files: ['**/*.{ts,tsx}'],
     extends: [
       js.configs.recommended,
@@ -29,6 +23,17 @@ export default defineConfig([
     ],
     languageOptions: {
       globals: globals.browser,
+    },
+  },
+  {
+    files: [
+      'src/entry-server.tsx',
+      'src/i18n/LocaleContext.tsx',
+      'src/hooks/useSectionTextReveal.ts',
+      'src/lib/gsapTextReveal.ts',
+    ],
+    rules: {
+      'react-refresh/only-export-components': 'off',
     },
   },
 ])

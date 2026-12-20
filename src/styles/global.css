@@ -72,3 +72,8 @@ body::before {
 #contact {
   scroll-margin-top: 96px;
 }
+
+.reveal-line,
+.reveal-word {
+  padding-block: 0.04em 0.08em;
+}
