@@ -78,6 +78,18 @@
   }
 }
 
+@media (768px <= width < 1200px) {
+  .switcher {
+    height: 36px;
+  }
+
+  .button {
+    min-width: 38px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .switcher::before,
   .button,

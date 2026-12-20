@@ -201,6 +201,49 @@
   }
 }
 
+/* Keep the tablet header on one line once the language switcher is present. */
+@media (768px <= width < 1200px) {
+  .container {
+    gap: 12px;
+  }
+
+  .logo {
+    font-size: 36px;
+  }
+
+  .header[data-compact="true"] .logo {
+    font-size: 30px;
+  }
+
+  .navigation {
+    gap: 14px;
+  }
+
+  .navList {
+    gap: 14px;
+  }
+
+  .navLink {
+    font-size: 18px;
+  }
+
+  .cta {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .navigation {
+    gap: 27.5px;
+  }
+
+  .navList {
+    gap: 27.5px;
+  }
+}
+
 /* Desktop */
 
 @media (min-width: 1440px) {
