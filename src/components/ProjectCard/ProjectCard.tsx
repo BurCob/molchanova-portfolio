@@ -18,7 +18,7 @@ export default function ProjectCard({ project }: { project: Project }) {
   } as CSSProperties;
 
   return (
-    <li className={styles.item} style={style}>
+    <li className={styles.item} style={style} data-reveal-card="">
       <a
         className={styles.card}
         href={project.caseUrl}
@@ -37,8 +37,12 @@ export default function ProjectCard({ project }: { project: Project }) {
           decoding="async"
         />
         <div className={styles.caption}>
-          <h3 className={styles.title}>{project.title}</h3>
-          <p className={styles.description}>{copy.description}</p>
+          <h3 className={styles.title} data-reveal-card-title="">
+            {project.title}
+          </h3>
+          <p className={styles.description} data-reveal-card-copy="">
+            {copy.description}
+          </p>
         </div>
       </a>
       <img

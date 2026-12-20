@@ -267,6 +267,14 @@
   color: var(--color-forest-ink);
 }
 
+@media (width < 768px) {
+  .textarea {
+    resize: none;
+    padding-inline-end: 2px;
+    padding-block-end: 2px;
+  }
+}
+
 .attachment {
   position: relative;
   display: inline-flex;

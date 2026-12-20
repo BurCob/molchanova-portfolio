@@ -1,71 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useLocale } from "../../i18n/LocaleContext";
+import { useSectionTextReveal } from "../../hooks/useSectionTextReveal";
 import Container from "../Container/Container";
 import CtaLink from "../CtaLink/CtaLink";
 import styles from "./Services.module.css";
 
 export default function Services() {
-  const { messages } = useLocale();
+  const { locale, messages } = useLocale();
   const sectionRef = useRef<HTMLElement>(null);
-  const revealedRows = useRef(new Set<HTMLElement>());
-
-  useEffect(() => {
-    const rows = sectionRef.current?.querySelectorAll<HTMLElement>("[data-service]");
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    // Visible by default: animation is only a progressive enhancement.
-    if (!rows || typeof window.IntersectionObserver !== "function" || reducedMotion.matches) {
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .map((entry) => entry.target as HTMLElement)
-          .sort((a, b) =>
-            a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-          );
-
-        visible.forEach((row, index) => {
-          row.style.setProperty("--reveal-delay", `${index * 170}ms`);
-          row.dataset.reveal = "visible";
-          revealedRows.current.add(row);
-          observer.unobserve(row);
-        });
-      },
-      { threshold: 0.18, rootMargin: "0px 0px -8% 0px" },
-    );
-
-    rows.forEach((row) => {
-      if (revealedRows.current.has(row)) return;
-      row.dataset.reveal = "pending";
-      observer.observe(row);
-    });
-
-    const handleMotionChange = () => {
-      if (!reducedMotion.matches) return;
-      observer.disconnect();
-      rows.forEach((row) => {
-        delete row.dataset.reveal;
-        row.style.removeProperty("--reveal-delay");
-        revealedRows.current.add(row);
-      });
-    };
-
-    reducedMotion.addEventListener("change", handleMotionChange);
-
-    return () => {
-      observer.disconnect();
-      reducedMotion.removeEventListener("change", handleMotionChange);
-      rows.forEach((row) => {
-        if (row.dataset.reveal === "pending") {
-          delete row.dataset.reveal;
-          row.style.removeProperty("--reveal-delay");
-        }
-      });
-    };
-  }, []);
+  useSectionTextReveal(sectionRef, "editorial-sweep", "services");
 
   return (
     <section id="services" aria-labelledby="services-title" ref={sectionRef}>
@@ -75,21 +18,37 @@ export default function Services() {
         </div>
 
         <div className={styles.intro}>
-          <h2 id="services-title" className={styles.title}>
+          <h2
+            key={`services-title-${locale}`}
+            id="services-title"
+            className={styles.title}
+            data-reveal-heading=""
+          >
             {messages.services.titleBefore}
             <em>{messages.services.titleAccent}</em>
           </h2>
-          <p className={styles.introText}>{messages.services.intro}</p>
+          <p className={styles.introText} data-reveal-copy="">
+            {messages.services.intro}
+          </p>
         </div>
 
         <ol className={styles.list} role="list">
           {messages.services.items.map((service, index) => (
-            <li className={styles.service} key={service.id} data-service={service.id}>
+            <li
+              className={styles.service}
+              key={service.id}
+              data-service={service.id}
+              data-reveal-item=""
+            >
               <span className={styles.number} aria-hidden="true">
                 {String(index + 1).padStart(2, "0")}
               </span>
-              <h3 className={styles.serviceTitle}>{service.title}</h3>
-              <p className={styles.description}>{service.description}</p>
+              <h3 className={styles.serviceTitle} data-reveal-item-title="">
+                {service.title}
+              </h3>
+              <p className={styles.description} data-reveal-item-copy="">
+                {service.description}
+              </p>
             </li>
           ))}
         </ol>

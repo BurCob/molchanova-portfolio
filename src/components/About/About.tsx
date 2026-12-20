@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { useLocale } from "../../i18n/LocaleContext";
+import { useSectionTextReveal } from "../../hooks/useSectionTextReveal";
 import Container from "../Container/Container";
 import Icon from "../Icon/Icon";
 import portrait from "../../assets/images/about/portrait.webp";
@@ -16,24 +18,30 @@ const links = [
 
 export default function About() {
   const { messages } = useLocale();
+  const sectionRef = useRef<HTMLElement>(null);
+  useSectionTextReveal(sectionRef, "editorial-ink", "about");
 
   return (
-    <section id="about" aria-labelledby="about-title">
+    <section id="about" aria-labelledby="about-title" ref={sectionRef}>
       <Container className={styles.container}>
         <div className={styles.copy}>
           <div className={styles.intro}>
             <div>
-              <h2 id="about-title" className={styles.title}>
+              <h2 id="about-title" className={styles.title} data-reveal-ink="">
                 {messages.about.title}
               </h2>
-              <p className={styles.subtitle}>{messages.about.subtitle}</p>
+              <p className={styles.subtitle} data-reveal-ink="">
+                {messages.about.subtitle}
+              </p>
             </div>
             <div className={styles.description}>
-              <p>{messages.about.greeting}</p>
-              <p>{messages.about.bio}</p>
+              <p data-reveal-ink="">{messages.about.greeting}</p>
+              <p data-reveal-ink="">{messages.about.bio}</p>
             </div>
           </div>
-          <p className={styles.goal}>{messages.about.goal}</p>
+          <p className={styles.goal} data-reveal-ink="">
+            {messages.about.goal}
+          </p>
           <ul
             className={styles.links}
             role="list"
@@ -66,14 +74,16 @@ export default function About() {
         />
 
         <div className={styles.principles}>
-          <h3 className={styles.principlesTitle}>
+          <h3 className={styles.principlesTitle} data-reveal-ink="">
             {messages.about.principlesTitle}
           </h3>
           <ul className={styles.principlesList} role="list">
             {messages.about.principles.map(({ title, description }, index) => (
               <li className={styles.principle} key={index}>
-                <h4 className={styles.principleTitle}>{title}</h4>
-                <p>{description}</p>
+                <h4 className={styles.principleTitle} data-reveal-ink="">
+                  {title}
+                </h4>
+                <p data-reveal-ink="">{description}</p>
               </li>
             ))}
           </ul>

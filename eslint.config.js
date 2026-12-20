@@ -26,7 +26,12 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/entry-server.tsx', 'src/i18n/LocaleContext.tsx'],
+    files: [
+      'src/entry-server.tsx',
+      'src/i18n/LocaleContext.tsx',
+      'src/hooks/useSectionTextReveal.ts',
+      'src/lib/gsapTextReveal.ts',
+    ],
     rules: {
       'react-refresh/only-export-components': 'off',
     },

@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { revertAllTextSplits } from "../lib/gsapTextReveal";
 import { getMessages } from "./messages";
 import { applyDocumentSeo } from "./seo";
 import {
@@ -121,6 +122,7 @@ export function LocaleProvider({
       const url = `${path}${window.location.search}${hash === "#top" ? "" : hash}`;
       window.history.pushState({ locale: next }, "", url);
       applyDocumentSeo(next);
+      revertAllTextSplits();
       setLocaleState(next);
     },
     [locale],
@@ -136,6 +138,7 @@ export function LocaleProvider({
   useEffect(() => {
     const syncFromUrl = () => {
       const next = localeFromPath(window.location.pathname);
+      revertAllTextSplits();
       setLocaleState(next);
       applyDocumentSeo(next);
     };

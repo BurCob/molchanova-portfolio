@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useLocale } from "../../i18n/LocaleContext";
+import { useSectionTextReveal } from "../../hooks/useSectionTextReveal";
 import Container from "../Container/Container";
 import Icon from "../Icon/Icon";
 import styles from "./FinalCta.module.css";
@@ -14,8 +15,10 @@ function attachedLabel(
 }
 
 export default function FinalCta() {
-  const { messages } = useLocale();
+  const { locale, messages } = useLocale();
   const copy = messages.contact;
+  const sectionRef = useRef<HTMLElement>(null);
+  useSectionTextReveal(sectionRef, "editorial-display", "contact");
   const [fileCount, setFileCount] = useState(0);
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
   const [contactError, setContactError] = useState("");
@@ -39,11 +42,16 @@ export default function FinalCta() {
   };
 
   return (
-    <section id="contact" aria-labelledby="contact-title">
+    <section id="contact" aria-labelledby="contact-title" ref={sectionRef}>
       <Container className={styles.container}>
         <div className={styles.card}>
           <div className={styles.invitation}>
-            <h2 id="contact-title" className={styles.title}>
+            <h2
+              key={`contact-title-${locale}`}
+              id="contact-title"
+              className={styles.title}
+              data-reveal-heading=""
+            >
               {copy.titleBefore}
               <em>{copy.titleAccent}</em>
             </h2>
@@ -76,7 +84,7 @@ export default function FinalCta() {
             onSubmit={onSubmit}
             noValidate
           >
-            <h3 id="enquiry-title" className={styles.formTitle}>
+            <h3 id="enquiry-title" className={styles.formTitle} data-reveal-form-heading="">
               {copy.formTitle}
             </h3>
 
