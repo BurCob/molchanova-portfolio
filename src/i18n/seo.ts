@@ -6,7 +6,7 @@ const seoByLocale = {
   uk: {
     title: "Тетяна Молчанова — UI/UX-дизайнерка",
     description:
-      "Тетяна Молчанова, UI/UX-дизайнерка. Створюю сайти, лендинги та інтерфейси застосунків, поєднуючи виразну естетику, продуману логіку та зручність для користувачів.",
+      "Тетяна Молчанова, UI/UX-дизайнерка. Створюю сайти, лендинги та інтерфейси застосунків, поєднуючи виразну естетику, продуману логіку та зручність.",
     ogAlt: "Тетяна Молчанова, UI/UX-дизайнерка",
     ogLocale: "uk_UA",
     jobTitle: "UI/UX-дизайнерка",
@@ -14,7 +14,7 @@ const seoByLocale = {
   en: {
     title: "Tetiana Molchanova — UI/UX Designer",
     description:
-      "Tetiana Molchanova, UI/UX designer. I design websites, landing pages, and app interfaces, pairing a distinctive aesthetic with thoughtful logic and ease of use.",
+      "Tetiana Molchanova, UI/UX designer. I design websites, landing pages, and app interfaces with a distinctive aesthetic, thoughtful logic, and ease of use.",
     ogAlt: "Tetiana Molchanova, UI/UX designer",
     ogLocale: "en_US",
     jobTitle: "UI/UX designer",
@@ -63,15 +63,29 @@ export function applyDocumentSeo(locale: Locale) {
   if (!jsonLd) return;
 
   try {
-    const data = JSON.parse(jsonLd.textContent || "{}") as Record<
-      string,
-      unknown
-    >;
-    data.jobTitle = seo.jobTitle;
-    data.description = seo.description;
-    data.url = url;
-    data.inLanguage = locale;
-    data.knowsLanguage = ["uk", "en"];
+    const data = JSON.parse(jsonLd.textContent || "{}") as {
+      "@graph"?: Array<Record<string, unknown>>;
+    };
+    const graph = data["@graph"];
+    if (!Array.isArray(graph)) return;
+
+    for (const node of graph) {
+      if (node["@type"] === "Person") {
+        node.jobTitle = seo.jobTitle;
+        node.description = seo.description;
+      }
+      if (node["@type"] === "WebSite") {
+        node.description = seo.description;
+      }
+      if (node["@type"] === "ProfilePage") {
+        node.name = seo.title;
+        node.description = seo.description;
+        node.url = url;
+        node.inLanguage = locale;
+        node["@id"] = `${url}#profile`;
+      }
+    }
+
     jsonLd.textContent = JSON.stringify(data).replaceAll("<", "\\u003c");
   } catch {
     /* Keep the prerendered structured data if it cannot be parsed. */
