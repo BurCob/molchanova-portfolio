@@ -1,31 +1,58 @@
+import { useState, type FormEvent } from "react";
+import { useLocale } from "../../i18n/LocaleContext";
 import Container from "../Container/Container";
 import Icon from "../Icon/Icon";
 import styles from "./FinalCta.module.css";
 
-const projectTypes = [
-  "Лендінг",
-  "Вебсайт",
-  "Вебсервіс",
-  "Мобільний застосунок",
-  "Редизайн",
-  "Інше",
-];
+function attachedLabel(
+  count: number,
+  copy: { attachedNone: string; attachedOne: string; attachedMany: string },
+) {
+  if (count <= 0) return copy.attachedNone;
+  if (count === 1) return copy.attachedOne;
+  return copy.attachedMany.replace("{count}", String(count));
+}
 
 export default function FinalCta() {
+  const { messages } = useLocale();
+  const copy = messages.contact;
+  const [fileCount, setFileCount] = useState(0);
+  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+  const [contactError, setContactError] = useState("");
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const contact = form.elements.namedItem("contact");
+    const value =
+      contact instanceof HTMLInputElement ? contact.value.trim() : "";
+
+    if (!value) {
+      setContactError(copy.contactRequired);
+      setStatus("idle");
+      if (contact instanceof HTMLInputElement) contact.focus();
+      return;
+    }
+
+    setContactError("");
+    setStatus("success");
+  };
+
   return (
     <section id="contact" aria-labelledby="contact-title">
       <Container className={styles.container}>
         <div className={styles.card}>
           <div className={styles.invitation}>
             <h2 id="contact-title" className={styles.title}>
-              Є ідея чи готове ТЗ?
-              <em>Обговорімо!</em>
+              {copy.titleBefore}
+              <em>{copy.titleAccent}</em>
             </h2>
-            <p className={styles.description}>
-              Навіть якщо ідея ще формується, напишіть мені. Якщо ТЗ вже є,
-              прикріпіть його у формі.
-            </p>
-            <ul className={styles.contacts} role="list" aria-label="Контакти">
+            <p className={styles.description}>{copy.description}</p>
+            <ul
+              className={styles.contacts}
+              role="list"
+              aria-label={copy.contactsLabel}
+            >
               <li>
                 <a href="mailto:teemolchasha@gmail.com">
                   Email <Icon name="arrow-up-right" size={21} />
@@ -46,21 +73,23 @@ export default function FinalCta() {
           <form
             className={styles.form}
             aria-labelledby="enquiry-title"
-            onSubmit={(event) => event.preventDefault()}
+            onSubmit={onSubmit}
+            noValidate
           >
             <h3 id="enquiry-title" className={styles.formTitle}>
-              Почнімо знайомство
+              {copy.formTitle}
             </h3>
 
             <fieldset className={styles.projectTypes}>
               <legend className={styles.label}>
-                Тип проєкту <span className={styles.hint}>необов'язково</span>
+                {copy.projectType}{" "}
+                <span className={styles.hint}>{copy.optional}</span>
               </legend>
               <div className={styles.chips}>
-                {projectTypes.map((type) => (
-                  <label className={styles.chip} key={type}>
-                    <input type="checkbox" name="projectType" value={type} />
-                    <span>{type}</span>
+                {copy.projectTypes.map((type) => (
+                  <label className={styles.chip} key={type.id}>
+                    <input type="checkbox" name="projectType" value={type.id} />
+                    <span>{type.label}</span>
                   </label>
                 ))}
               </div>
@@ -68,48 +97,76 @@ export default function FinalCta() {
 
             <div className={styles.field}>
               <label className={styles.label} htmlFor="project-description">
-                Коротко про задачу <span className={styles.hint}>необов'язково</span>
+                {copy.taskLabel}{" "}
+                <span className={styles.hint}>{copy.optional}</span>
               </label>
               <div className={styles.descriptionField}>
                 <textarea
                   id="project-description"
                   name="description"
                   className={styles.textarea}
-                  placeholder="Опишіть задачу або вставте посилання на ТЗ"
+                  placeholder={copy.taskPlaceholder}
                   rows={1}
                 />
                 <label className={styles.attachment}>
                   <Icon name="attachment" size={17} />
-                  Прикріпити ТЗ або файли
+                  {copy.attach}
                   <input
                     className={styles.hiddenInput}
                     type="file"
                     name="attachments"
                     multiple
+                    onChange={(event) => {
+                      setFileCount(event.currentTarget.files?.length ?? 0);
+                    }}
                   />
                 </label>
+                <p className={styles.fileStatus} aria-live="polite">
+                  {attachedLabel(fileCount, copy)}
+                </p>
               </div>
             </div>
 
             <div className={styles.field}>
               <label className={styles.label} htmlFor="contact-details">
-                Як з вами зв'язатися?
+                {copy.contactLabel}
               </label>
               <input
                 id="contact-details"
                 name="contact"
                 type="text"
                 className={styles.input}
-                placeholder="Email або @username у Telegram"
+                placeholder={copy.contactPlaceholder}
                 autoCapitalize="none"
                 spellCheck={false}
                 required
+                aria-invalid={contactError ? "true" : undefined}
+                aria-describedby={contactError ? "contact-error" : undefined}
+                onChange={() => {
+                  if (contactError) setContactError("");
+                }}
               />
+              {contactError ? (
+                <p id="contact-error" className={styles.error} role="alert">
+                  {contactError}
+                </p>
+              ) : null}
             </div>
 
             <button type="submit" className={styles.submit}>
-              Надіслати запит
+              {copy.submit}
             </button>
+
+            {status === "success" ? (
+              <p className={styles.success} role="status">
+                {copy.success}
+              </p>
+            ) : null}
+            {status === "error" ? (
+              <p className={styles.error} role="alert">
+                {copy.error}
+              </p>
+            ) : null}
           </form>
         </div>
       </Container>

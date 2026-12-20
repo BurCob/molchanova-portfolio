@@ -7,6 +7,10 @@
     <script>
       (function () {
         try {
+          var path = window.location.pathname;
+          if (path === "/en" || path.indexOf("/en/") === 0) {
+            document.documentElement.lang = "en";
+          }
           if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
             document.documentElement.setAttribute("data-hero-print", "motion");
           }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useLocale } from "../../i18n/LocaleContext";
 import Container from "../Container/Container";
 import CtaLink from "../CtaLink/CtaLink";
 
@@ -42,6 +43,7 @@ function wait(ms: number, signal: AbortSignal) {
 }
 
 export default function Hero() {
+  const { messages } = useLocale();
   const sectionRef = useRef<HTMLElement>(null);
   const portraitRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -162,7 +164,7 @@ export default function Hero() {
                 className={styles.portraitImage}
                 src={portraitMobile}
                 srcSet={`${portraitMobile} 1x, ${portraitMobile2x} 2x`}
-                alt="Портрет дизайнерки Тетяни Молчанової в художньому колажі"
+                alt={messages.hero.portraitAlt}
                 loading="eager"
                 fetchPriority="high"
                 width={328}
@@ -176,21 +178,19 @@ export default function Hero() {
 
         <div className={styles.copy}>
           <h2 className={styles.title}>
-            Ваша ідея заслуговує на <em>особливий дизайн</em>
+            {messages.hero.titleBefore}
+            <em>{messages.hero.titleAccent}</em>
           </h2>
 
-          <p className={styles.description}>
-            Створюю сайти, лендинги та інтерфейси застосунків, поєднуючи виразну
-            естетику, продуману логіку та зручність для користувачів.
-          </p>
+          <p className={styles.description}>{messages.hero.description}</p>
 
           <div className={styles.actions}>
             <CtaLink href="#contact" className={styles.cta}>
-              Обговорити проєкт
+              {messages.hero.cta}
             </CtaLink>
 
             <a href="#projects" className={styles.projectsLink}>
-              Переглянути проєкти
+              {messages.hero.projectsLink}
             </a>
           </div>
         </div>

@@ -1,19 +1,34 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
-import { jsonLd, person, robotsTxt, seo, sitemapXml, siteOrigin, siteUrl, webManifest } from './seo/site.ts'
+import {
+  jsonLd,
+  localeUrl,
+  person,
+  robotsTxt,
+  seoByLocale,
+  sitemapXml,
+  siteOrigin,
+  webManifest,
+} from './seo/site.ts'
 
 function seoPlugin(): Plugin {
+  const locale = 'uk' as const
+  const copy = seoByLocale[locale]
+
   return {
     name: 'seo',
     transformIndexHtml(html) {
       const origin = siteOrigin()
-      const url = siteUrl()
+      const url = localeUrl(locale)
       const image = `${origin}/og.png`
       const tags: HtmlTagDescriptor[] = [
-        { tag: 'title', children: seo.title, injectTo: 'head' },
-        { tag: 'meta', attrs: { name: 'description', content: seo.description }, injectTo: 'head' },
+        { tag: 'title', children: copy.title, injectTo: 'head' },
+        { tag: 'meta', attrs: { name: 'description', content: copy.description }, injectTo: 'head' },
         { tag: 'meta', attrs: { name: 'author', content: person.name }, injectTo: 'head' },
         { tag: 'link', attrs: { rel: 'canonical', href: url }, injectTo: 'head' },
+        { tag: 'link', attrs: { rel: 'alternate', hreflang: 'uk', href: `${origin}/` }, injectTo: 'head' },
+        { tag: 'link', attrs: { rel: 'alternate', hreflang: 'en', href: `${origin}/en` }, injectTo: 'head' },
+        { tag: 'link', attrs: { rel: 'alternate', hreflang: 'x-default', href: `${origin}/` }, injectTo: 'head' },
         { tag: 'link', attrs: { rel: 'manifest', href: '/manifest.webmanifest' }, injectTo: 'head' },
         { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: 'any' }, injectTo: 'head' },
         {
@@ -54,23 +69,24 @@ function seoPlugin(): Plugin {
         { tag: 'meta', attrs: { property: 'og:type', content: 'website' } },
         { tag: 'meta', attrs: { property: 'og:url', content: url } },
         { tag: 'meta', attrs: { property: 'og:site_name', content: person.name } },
-        { tag: 'meta', attrs: { property: 'og:title', content: seo.title } },
-        { tag: 'meta', attrs: { property: 'og:description', content: seo.description } },
-        { tag: 'meta', attrs: { property: 'og:locale', content: seo.locale } },
+        { tag: 'meta', attrs: { property: 'og:title', content: copy.title } },
+        { tag: 'meta', attrs: { property: 'og:description', content: copy.description } },
+        { tag: 'meta', attrs: { property: 'og:locale', content: copy.locale } },
+        { tag: 'meta', attrs: { property: 'og:locale:alternate', content: 'en_US' } },
         { tag: 'meta', attrs: { property: 'og:image', content: image } },
         { tag: 'meta', attrs: { property: 'og:image:type', content: 'image/png' } },
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
         { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
-        { tag: 'meta', attrs: { property: 'og:image:alt', content: seo.ogAlt } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: copy.ogAlt } },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
-        { tag: 'meta', attrs: { name: 'twitter:title', content: seo.title } },
-        { tag: 'meta', attrs: { name: 'twitter:description', content: seo.description } },
+        { tag: 'meta', attrs: { name: 'twitter:title', content: copy.title } },
+        { tag: 'meta', attrs: { name: 'twitter:description', content: copy.description } },
         { tag: 'meta', attrs: { name: 'twitter:image', content: image } },
-        { tag: 'meta', attrs: { name: 'twitter:image:alt', content: seo.ogAlt } },
+        { tag: 'meta', attrs: { name: 'twitter:image:alt', content: copy.ogAlt } },
         {
           tag: 'script',
           attrs: { type: 'application/ld+json' },
-          children: JSON.stringify(jsonLd()).replaceAll('<', '\\u003c'),
+          children: JSON.stringify(jsonLd(locale)).replaceAll('<', '\\u003c'),
           injectTo: 'head',
         },
       ]
@@ -114,6 +130,15 @@ function seoPlugin(): Plugin {
           res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8')
           res.end(JSON.stringify(webManifest()))
           return
+        }
+        next()
+      })
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const url = req.url?.split('?')[0]
+        if (url === '/en' || url === '/en/') {
+          req.url = '/en/index.html'
         }
         next()
       })

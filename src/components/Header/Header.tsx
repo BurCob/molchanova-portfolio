@@ -1,20 +1,23 @@
 import { useEffect, useState } from "react";
+import { useLocale } from "../../i18n/LocaleContext";
 import Container from "../Container/Container";
 import CtaLink from "../CtaLink/CtaLink";
 import Icon from "../Icon/Icon";
+import LanguageSwitcher from "../LanguageSwitcher/LanguageSwitcher";
 import styles from "./Header.module.css";
 
-const navLinks = [
-  { href: "#projects", label: "Проєкти" },
-  { href: "#services", label: "Послуги" },
-  { href: "#about", label: "Про мене" },
-];
-
 export default function Header() {
+  const { messages } = useLocale();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCompact, setIsCompact] = useState(false);
 
   const closeMenu = () => setIsMenuOpen(false);
+
+  const navLinks = [
+    { href: "#projects", label: messages.header.nav.projects },
+    { href: "#services", label: messages.header.nav.services },
+    { href: "#about", label: messages.header.nav.about },
+  ];
 
   useEffect(() => {
     const updateCompact = () => {
@@ -37,26 +40,30 @@ export default function Header() {
         <a
           href="#top"
           className={styles.logo}
-          aria-label="На початок сторінки"
+          aria-label={messages.header.logoLabel}
           onClick={closeMenu}
         >
           TM.
         </a>
 
-        <button
-          type="button"
-          className={styles.menuButton}
-          onClick={() => setIsMenuOpen((prev) => !prev)}
-          aria-label={isMenuOpen ? "Закрити меню" : "Відкрити меню"}
-          aria-expanded={isMenuOpen}
-          aria-controls="header-navigation"
-        >
-          <Icon name={isMenuOpen ? "close" : "menu"} size={32} />
-        </button>
+        <div className={styles.tools}>
+          <LanguageSwitcher className={styles.language} />
+
+          <button
+            type="button"
+            className={styles.menuButton}
+            onClick={() => setIsMenuOpen((prev) => !prev)}
+            aria-label={isMenuOpen ? messages.header.closeMenu : messages.header.openMenu}
+            aria-expanded={isMenuOpen}
+            aria-controls="header-navigation"
+          >
+            <Icon name={isMenuOpen ? "close" : "menu"} size={32} />
+          </button>
+        </div>
 
         <nav
           id="header-navigation"
-          aria-label="Основна навігація"
+          aria-label={messages.header.navLabel}
           className={`${styles.navigation} ${
             isMenuOpen ? styles.navigationOpen : ""
           }`}
@@ -87,7 +94,7 @@ export default function Header() {
           </ul>
 
           <CtaLink href="#contact" className={styles.cta} onClick={closeMenu}>
-            Обговорити проєкт
+            {messages.header.cta}
           </CtaLink>
         </nav>
       </Container>

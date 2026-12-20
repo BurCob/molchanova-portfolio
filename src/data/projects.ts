@@ -8,14 +8,15 @@ import levelup from "../assets/images/projects/levelup.webp";
 import levelup2x from "../assets/images/projects/levelup@2x.webp";
 import divyaSpa from "../assets/images/projects/divya-spa.webp";
 import divyaSpa2x from "../assets/images/projects/divya-spa@2x.webp";
+import type { Messages } from "../i18n/types";
+
+export type ProjectId = keyof Messages["projects"]["items"];
 
 export interface Project {
-  id: string;
+  id: ProjectId;
   title: string;
-  description: string;
   image: string;
   image2x: string;
-  imageAlt: string;
   caseUrl: string;
   angle: number;
   clipAngle: number;
@@ -29,10 +30,8 @@ export const projects: readonly Project[] = [
   {
     id: "old-lion",
     title: "Old Lion",
-    description: "Лендінг спільноти",
     image: oldLion,
     image2x: oldLion2x,
-    imageAlt: "Лендінг Old Lion Community з мобільними екранами та ілюстрацією лева",
     caseUrl: "https://www.behance.net/gallery/258556329/Old-Lion-Community-Landing-Page-UIUX-Design?platform=direct",
     angle: -5.75,
     clipAngle: -6.66,
@@ -42,10 +41,8 @@ export const projects: readonly Project[] = [
   {
     id: "pagefolk",
     title: "PageFolk",
-    description: "Мобільний застосунок",
     image: pagefolk,
     image2x: pagefolk2x,
-    imageAlt: "Екрани мобільного застосунку книжкової спільноти PageFolk",
     caseUrl: "https://www.behance.net/gallery/257513003/PageFolk-Book-Community-App-UXUI-Case-Study",
     angle: 4.72,
     clipAngle: 6.65,
@@ -55,10 +52,8 @@ export const projects: readonly Project[] = [
   {
     id: "giftifycorp",
     title: "GiftifyCorp",
-    description: "Корпоративний вебсервіс",
     image: giftifycorp,
     image2x: giftifycorp2x,
-    imageAlt: "Інтерфейси платформи корпоративних подарунків GiftifyCorp",
     caseUrl: "https://www.behance.net/gallery/255998601/GiftifyCorp-Corporate-Gifting-Platform-UXUI",
     angle: 2.23,
     clipAngle: 2.14,
@@ -68,10 +63,8 @@ export const projects: readonly Project[] = [
   {
     id: "levelup",
     title: "LevelUP",
-    description: "Освітній інтерактив",
     image: levelup,
     image2x: levelup2x,
-    imageAlt: "Інтерактив LevelUP із теорії ймовірності з кольоровими кульками",
     caseUrl: "https://www.behance.net/gallery/258253893/LevelUP-teorja-jmovrnost-UXUI-Design",
     angle: -5.34,
     clipAngle: -5.31,
@@ -81,10 +74,8 @@ export const projects: readonly Project[] = [
   {
     id: "divya-spa",
     title: "Divya Spa",
-    description: "Редизайн вебсайту",
     image: divyaSpa,
     image2x: divyaSpa2x,
-    imageAlt: "Редизайн сайту Divya Spa з фотографіями спа-інтер’єру",
     caseUrl: "https://www.behance.net/gallery/251847089/Divya-Spa-Website-Redesign",
     angle: 5.36,
     clipAngle: 7.95,

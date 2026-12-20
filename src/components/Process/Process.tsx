@@ -1,60 +1,10 @@
 import { useEffect, useRef } from "react";
+import { useLocale } from "../../i18n/LocaleContext";
 import Container from "../Container/Container";
 import styles from "./Process.module.css";
 
-interface Phase {
-  number: string;
-  title: string;
-  details: readonly { title: string; description: string }[];
-}
-
-const phases: readonly Phase[] = [
-  {
-    number: "01",
-    title: "Підготовка",
-    details: [
-      {
-        title: "Знайомство та бриф",
-        description:
-          "Обговорюємо ідею, цілі проєкту та очікуваний результат. Якщо є ТЗ, вивчаю його й уточнюю деталі. Визначаємо обсяг роботи.",
-      },
-      {
-        title: "Дослідження та аналіз",
-        description:
-          "Вивчаю аудиторію, конкурентів і референси. Шукаю рішення, що відповідатимуть завданням проєкту.",
-      },
-    ],
-  },
-  {
-    number: "02",
-    title: "Створення",
-    details: [
-      {
-        title: "Структура та прототип",
-        description:
-          "Продумую сценарії взаємодії та структуру сторінок. Створюю прототип для узгодження.",
-      },
-      {
-        title: "Візуальний дизайн",
-        description:
-          "Розробляю візуальний стиль, компоненти та фінальні екрани. Опрацьовую адаптивні версії.",
-      },
-    ],
-  },
-  {
-    number: "03",
-    title: "Завершення",
-    details: [
-      {
-        title: "Фіналізація та передача",
-        description:
-          "Узгоджуємо результат, вношу необхідні правки та готую дизайн-макети до передачі в розробку.",
-      },
-    ],
-  },
-];
-
 export default function Process() {
+  const { messages } = useLocale();
   const sectionRef = useRef<HTMLElement>(null);
   const revealedPhases = useRef(new Set<HTMLElement>());
 
@@ -111,11 +61,11 @@ export default function Process() {
     <section id="process" aria-labelledby="process-title" ref={sectionRef}>
       <Container className={styles.container}>
         <h2 id="process-title" className={styles.title}>
-          Як я працюю
+          {messages.process.title}
         </h2>
 
         <ol className={styles.phases} role="list">
-          {phases.map((phase) => (
+          {messages.process.phases.map((phase) => (
             <li className={styles.phase} key={phase.number} data-process-phase={phase.number}>
               <div className={styles.phaseHeader}>
                 <div className={styles.numberClip} aria-hidden="true">
@@ -126,8 +76,8 @@ export default function Process() {
               </div>
 
               <div className={styles.details}>
-                {phase.details.map((detail) => (
-                  <div className={styles.detail} key={detail.title}>
+                {phase.details.map((detail, index) => (
+                  <div className={styles.detail} key={`${phase.number}-${index}`}>
                     <h4 className={styles.detailTitle}>{detail.title}</h4>
                     <p className={styles.description}>{detail.description}</p>
                   </div>

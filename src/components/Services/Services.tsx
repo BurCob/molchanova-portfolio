@@ -1,48 +1,11 @@
 import { useEffect, useRef } from "react";
+import { useLocale } from "../../i18n/LocaleContext";
 import Container from "../Container/Container";
 import CtaLink from "../CtaLink/CtaLink";
 import styles from "./Services.module.css";
 
-interface Service {
-  id: string;
-  title: string;
-  description: string;
-}
-
-const services: readonly Service[] = [
-  {
-    id: "landing-pages",
-    title: "Лендінги",
-    description:
-      "Розробляю дизайн посадкових сторінок із продуманою структурою, виразною візуальною подачею та чіткими закликами до дії.",
-  },
-  {
-    id: "websites",
-    title: "Вебсайти",
-    description:
-      "Створюю дизайн багатосторінкових сайтів для бізнесів і брендів із логічною навігацією, цілісним стилем та адаптивними інтерфейсами.",
-  },
-  {
-    id: "platforms",
-    title: "Вебсервіси та платформи",
-    description:
-      "Проєктую інтерфейси особистих кабінетів, дашбордів і цифрових платформ із продуманими сценаріями взаємодії та зрозумілою структурою.",
-  },
-  {
-    id: "mobile-apps",
-    title: "Мобільні застосунки",
-    description:
-      "Створюю зручні мобільні інтерфейси: від користувацьких сценаріїв і прототипів до цілісного візуального дизайну.",
-  },
-  {
-    id: "redesign",
-    title: "Редизайн інтерфейсів",
-    description:
-      "Переосмислюю існуючі інтерфейси, покращуючи їхню структуру, навігацію та візуальний стиль зі збереженням ключової функціональності.",
-  },
-];
-
 export default function Services() {
+  const { messages } = useLocale();
   const sectionRef = useRef<HTMLElement>(null);
   const revealedRows = useRef(new Set<HTMLElement>());
 
@@ -108,21 +71,19 @@ export default function Services() {
     <section id="services" aria-labelledby="services-title" ref={sectionRef}>
       <Container className={styles.container}>
         <div className={styles.decoration} aria-hidden="true">
-          <span>ПОСЛУГИ</span>
+          <span>{messages.services.decoration}</span>
         </div>
 
         <div className={styles.intro}>
           <h2 id="services-title" className={styles.title}>
-            Чим я можу <em>бути корисною?</em>
+            {messages.services.titleBefore}
+            <em>{messages.services.titleAccent}</em>
           </h2>
-          <p className={styles.introText}>
-            Допомагаю перетворювати ідеї на зрозумілі, зручні та виразні цифрові
-            продукти - від концепції до готового інтерфейсу.
-          </p>
+          <p className={styles.introText}>{messages.services.intro}</p>
         </div>
 
         <ol className={styles.list} role="list">
-          {services.map((service, index) => (
+          {messages.services.items.map((service, index) => (
             <li className={styles.service} key={service.id} data-service={service.id}>
               <span className={styles.number} aria-hidden="true">
                 {String(index + 1).padStart(2, "0")}
@@ -134,12 +95,9 @@ export default function Services() {
         </ol>
 
         <div className={styles.footer}>
-          <p className={styles.invitation}>
-            Розкажіть про свій проєкт або надішліть ТЗ. Разом визначимо, з чого
-            почати
-          </p>
+          <p className={styles.invitation}>{messages.services.invitation}</p>
           <CtaLink href="#contact" className={styles.cta}>
-            Обговорити проєкт
+            {messages.services.cta}
           </CtaLink>
         </div>
       </Container>
