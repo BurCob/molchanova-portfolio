@@ -15,6 +15,7 @@ import portraitTablet2x from "../../assets/images/hero/portrait-tablet@2x.webp";
 import portraitDesktop from "../../assets/images/hero/portrait-desktop.webp";
 import portraitDesktop2x from "../../assets/images/hero/portrait-desktop@2x.webp";
 
+import { lockSplitBox, padSplitMasks, unlockSplitBox } from "../../lib/splitLayout";
 import { revertHeroSplit, revertHeroSplits, trackHeroSplit } from "./heroSplits";
 import { startPrintReveal } from "./printReveal";
 import styles from "./Hero.module.css";
@@ -51,6 +52,7 @@ export default function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const portraitRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const localeRef = useRef(locale);
 
   useGSAP(
     () => {
@@ -82,6 +84,11 @@ export default function Hero() {
       const splits: SplitText[] = [];
       let finished = false;
       let copyRevealed = false;
+      const lockedCopy = [title, description];
+
+      const unlockCopy = () => {
+        lockedCopy.forEach((element) => unlockSplitBox(element));
+      };
 
       const revealAll = () => {
         if (finished) return;
@@ -95,6 +102,7 @@ export default function Hero() {
         gsap.killTweensOf([wordmarkReveal, wordmarkText, title, description, cta, projectsLink]);
         splits.splice(0);
         revertHeroSplits();
+        unlockCopy();
         gsap.set(wordmarkReveal, { y: 0, yPercent: 0 });
         gsap.set(wordmarkText, { letterSpacing: "-0.03em" });
         gsap.set([title, description, cta, projectsLink], {
@@ -103,6 +111,16 @@ export default function Hero() {
           clearProps: "transform",
         });
       };
+
+      const localeChanged = localeRef.current !== locale;
+      localeRef.current = locale;
+      if (
+        localeChanged ||
+        section.dataset.heroSettled === "true"
+      ) {
+        revealAll();
+        return;
+      }
 
       const fallback = window.setTimeout(() => {
         abort.abort();
@@ -118,6 +136,7 @@ export default function Hero() {
       reducedMotion.addEventListener("change", onMotionChange);
 
       const splitLines = (element: HTMLElement, yPercent: number) => {
+        const lockedHeight = element.getBoundingClientRect().height;
         const split = SplitText.create(element, {
           type: "lines",
           mask: "lines",
@@ -127,15 +146,13 @@ export default function Hero() {
             self.lines.forEach((line) => {
               (line as HTMLElement).dataset.heroLine = "true";
             });
-            self.masks?.forEach((mask) => {
-              const element = mask as HTMLElement;
-              element.style.paddingBlock = "0.08em 0.16em";
-              element.style.marginBlock = "-0.08em -0.16em";
-              element.style.paddingInline = "0.04em 0.1em";
-            });
+            padSplitMasks(self.masks);
             gsap.set(self.lines, copyRevealed ? { yPercent: 0, opacity: 1 } : { yPercent, opacity: 0 });
+            lockSplitBox(element, lockedHeight);
           },
         });
+        padSplitMasks(split.masks);
+        lockSplitBox(element, lockedHeight);
         splits.push(trackHeroSplit(split));
         return split;
       };
@@ -187,6 +204,47 @@ export default function Hero() {
 
           if (abort.signal.aborted || finished) return;
 
+          const titleSplit = splitLines(title, 108);
+          const descriptionSplit = splitLines(description, 104);
+
+          let copyTask: Promise<void> | null = null;
+          const startCopy = () => {
+            if (copyTask || abort.signal.aborted || finished) return;
+            copyTask = (async () => {
+              gsap.set([title, description], { opacity: 1 });
+              section.dataset.copy = "in";
+
+              const copyTween = gsap
+                .timeline()
+                .to(titleSplit.lines, {
+                  yPercent: 0,
+                  opacity: 1,
+                  duration: 0.9,
+                  stagger: 0.1,
+                  ease: "power3.out",
+                })
+                .to(
+                  descriptionSplit.lines,
+                  {
+                    yPercent: 0,
+                    opacity: 1,
+                    duration: 0.82,
+                    stagger: 0.08,
+                    ease: "power3.out",
+                  },
+                  0.12,
+                );
+
+              await tweenDone(copyTween, abort.signal);
+              copyRevealed = true;
+              revertHeroSplit(titleSplit);
+              revertHeroSplit(descriptionSplit);
+              unlockCopy();
+              gsap.set([title, description], { opacity: 1, clearProps: "transform" });
+              if (!abort.signal.aborted && !finished) section.dataset.lines = "drawing";
+            })();
+          };
+
           await startPrintReveal(
             canvas,
             abort.signal,
@@ -195,41 +253,10 @@ export default function Hero() {
             },
             Promise.resolve(),
             async () => {
-              if (abort.signal.aborted || finished) return;
-
-              gsap.set([title, description], { opacity: 1 });
-              const titleSplit = splitLines(title, 115);
-              const descriptionSplit = splitLines(description, 110);
-              section.dataset.copy = "in";
-
-              const copyTween = gsap
-                .timeline()
-                .to(titleSplit.lines, {
-                  yPercent: 0,
-                  opacity: 1,
-                  duration: 0.85,
-                  stagger: 0.12,
-                  ease: "power3.out",
-                })
-                .to(
-                  descriptionSplit.lines,
-                  {
-                    yPercent: 0,
-                    opacity: 1,
-                    duration: 0.75,
-                    stagger: 0.09,
-                    ease: "power3.out",
-                  },
-                  0.25,
-                );
-
-              await tweenDone(copyTween, abort.signal);
-              copyRevealed = true;
-              revertHeroSplit(titleSplit);
-              revertHeroSplit(descriptionSplit);
-              gsap.set([title, description], { opacity: 1, clearProps: "transform" });
-              if (!abort.signal.aborted && !finished) section.dataset.lines = "drawing";
+              startCopy();
+              if (copyTask) await copyTask;
             },
+            startCopy,
           );
 
           if (abort.signal.aborted || finished) return;
@@ -263,9 +290,10 @@ export default function Hero() {
         reducedMotion.removeEventListener("change", onMotionChange);
         splits.splice(0);
         revertHeroSplits();
+        unlockCopy();
       };
     },
-    { scope: sectionRef },
+    { scope: sectionRef, dependencies: [locale], revertOnUpdate: true },
   );
 
   return (
@@ -289,6 +317,8 @@ export default function Hero() {
                 src={wordmark}
                 alt=""
                 aria-hidden="true"
+                width={328}
+                height={39}
               />
             </span>
           </h1>

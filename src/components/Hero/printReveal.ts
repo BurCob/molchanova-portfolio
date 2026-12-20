@@ -1,6 +1,7 @@
 const PRINT_MS = 4500;
 const ORBIT_MS = 1200;
 const WHITE_MS = 900;
+export const PRINT_COPY_OVERLAP_MS = 1200;
 
 /** CSS-pixel size of each magazine stipple cluster. Scaled up on 2x plates. */
 const GRAIN_CELL = 8;
@@ -264,6 +265,7 @@ export async function startPrintReveal(
   onReady?: () => void,
   beforeStart?: Promise<void>,
   afterPrint?: () => Promise<void> | void,
+  onPrintClearing?: () => void,
 ): Promise<void> {
   const context = canvas.getContext("2d", { alpha: true });
   if (!context) throw new Error("Canvas is unavailable");
@@ -307,6 +309,7 @@ export async function startPrintReveal(
   if (signal.aborted) return;
   onReady?.();
 
+  let clearingNotified = false;
   await runAnimation(signal, PRINT_MS, (elapsed) => {
     paintPrint(
       frame.data,
@@ -318,8 +321,13 @@ export async function startPrintReveal(
       grainCell,
     );
     context.putImageData(frame, 0, 0);
+    if (!clearingNotified && elapsed >= PRINT_MS - PRINT_COPY_OVERLAP_MS) {
+      clearingNotified = true;
+      onPrintClearing?.();
+    }
   });
   if (signal.aborted) return;
+  if (!clearingNotified) onPrintClearing?.();
 
   frame.data.set(plate.data);
   context.putImageData(frame, 0, 0);
