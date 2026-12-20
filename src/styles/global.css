@@ -74,6 +74,13 @@ body::before {
 }
 
 .reveal-line,
-.reveal-word {
-  padding-block: 0.04em 0.08em;
+.reveal-word,
+.hero-line {
+  padding-block: 0;
+}
+
+.hero-line-mask,
+.reveal-line-mask,
+.reveal-word-mask {
+  margin-block: 0;
 }

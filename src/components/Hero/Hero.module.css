@@ -32,6 +32,7 @@
   min-width: 152px;
   font-size: 14px;
   color: var(--color-text-pure-black);
+  white-space: nowrap;
 }
 
 .role {
@@ -85,6 +86,7 @@
   font-size: var(--fs-heading-hero);
   font-weight: var(--fw-regular);
   line-height: normal;
+  min-height: calc(2 * 1.35em);
 }
 
 /* Description */
@@ -95,6 +97,7 @@
   font-size: var(--fs-body-medium);
   font-weight: var(--fw-regular);
   line-height: normal;
+  min-height: calc(4 * 1.375em);
 }
 
 .wordmarkReveal {
@@ -309,6 +312,7 @@
     margin-block-start: 26px;
     font-size: var(--fs-body-large);
     line-height: 1.36;
+    min-height: calc(4 * 1.36em);
   }
 
   .cta {
@@ -441,7 +445,8 @@ html[data-hero-print="motion"] .portrait[data-print="settled"] .portraitStill {
 }
 
 html[data-hero-print="motion"] .portrait[data-print="settled"] .portraitPrint {
-  display: none;
+  display: block;
+  opacity: 0;
 }
 
 html[data-hero-print="motion"] .title,
@@ -459,6 +464,7 @@ html[data-hero-print="motion"] .projectsLink {
 
 html[data-hero-print="motion"] .hero[data-copy="in"] .title,
 html[data-hero-print="motion"] .hero[data-copy="in"] .description {
+  opacity: 1;
   animation: none;
 }
 

@@ -55,7 +55,9 @@ export default function FinalCta() {
               {copy.titleBefore}
               <em>{copy.titleAccent}</em>
             </h2>
-            <p className={styles.description}>{copy.description}</p>
+            <p className={styles.description} data-reveal-copy="">
+              {copy.description}
+            </p>
             <ul
               className={styles.contacts}
               role="list"
@@ -89,7 +91,7 @@ export default function FinalCta() {
             </h3>
 
             <fieldset className={styles.projectTypes}>
-              <legend className={styles.label}>
+              <legend className={styles.label} data-reveal-label="">
                 {copy.projectType}{" "}
                 <span className={styles.hint}>{copy.optional}</span>
               </legend>
@@ -104,7 +106,7 @@ export default function FinalCta() {
             </fieldset>
 
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="project-description">
+              <label className={styles.label} htmlFor="project-description" data-reveal-label="">
                 {copy.taskLabel}{" "}
                 <span className={styles.hint}>{copy.optional}</span>
               </label>
@@ -136,7 +138,7 @@ export default function FinalCta() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="contact-details">
+              <label className={styles.label} htmlFor="contact-details" data-reveal-label="">
                 {copy.contactLabel}
               </label>
               <input

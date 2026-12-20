@@ -14,7 +14,7 @@ export default function Services() {
     <section id="services" aria-labelledby="services-title" ref={sectionRef}>
       <Container className={styles.container}>
         <div className={styles.decoration} aria-hidden="true">
-          <span>{messages.services.decoration}</span>
+          <span data-reveal-kicker="">{messages.services.decoration}</span>
         </div>
 
         <div className={styles.intro}>
@@ -40,7 +40,7 @@ export default function Services() {
               data-service={service.id}
               data-reveal-item=""
             >
-              <span className={styles.number} aria-hidden="true">
+              <span className={styles.number} aria-hidden="true" data-reveal-index="">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <h3 className={styles.serviceTitle} data-reveal-item-title="">
@@ -54,7 +54,9 @@ export default function Services() {
         </ol>
 
         <div className={styles.footer}>
-          <p className={styles.invitation}>{messages.services.invitation}</p>
+          <p className={styles.invitation} data-reveal-note="">
+            {messages.services.invitation}
+          </p>
           <CtaLink href="#contact" className={styles.cta}>
             {messages.services.cta}
           </CtaLink>

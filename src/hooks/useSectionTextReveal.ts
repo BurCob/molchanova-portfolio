@@ -2,6 +2,7 @@ import { useRef, type RefObject } from "react";
 import { useGSAP } from "@gsap/react";
 import { useLocale } from "../i18n/LocaleContext";
 import {
+  hideSectionRevealTargets,
   prefersReducedMotion,
   runPreset,
   type RevealPreset,
@@ -22,6 +23,8 @@ export function useSectionTextReveal(
         if (section) section.dataset.textReveal = "done";
         return;
       }
+
+      hideSectionRevealTargets(section);
 
       let cancelled = false;
       void runPreset(section, preset, sectionId).then((cleanup) => {
