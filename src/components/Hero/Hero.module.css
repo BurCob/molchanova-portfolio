@@ -423,8 +423,8 @@ html[data-hero-print="motion"] .hero[data-wordmark="in"] .wordmarkText {
 
 html[data-hero-print="motion"] .portraitStill {
   opacity: 0;
-  /* Full sequence is about 9s after the canvas is ready. Settle late
-     enough that a slow device still sees the print, lines, and copy. */
+  /* Print, lines, and the overlapping copy finish about 6.6s after the
+     canvas is ready. Settle late enough that a slow device still sees them. */
   animation: settlePortrait 1ms linear 15000ms forwards;
 }
 

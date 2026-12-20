@@ -221,6 +221,7 @@ export async function startPrintReveal(
   signal: AbortSignal,
   onReady?: () => void,
   beforeStart?: Promise<void>,
+  onLinesStart?: () => void,
 ): Promise<void> {
   const context = canvas.getContext("2d", { alpha: true });
   if (!context) throw new Error("Canvas is unavailable");
@@ -278,6 +279,8 @@ export async function startPrintReveal(
     const onAbort = () => stop();
     signal.addEventListener("abort", onAbort);
 
+    let linesStarted = false;
+
     const tick = (now: number) => {
       if (signal.aborted) {
         stop();
@@ -289,6 +292,10 @@ export async function startPrintReveal(
         if (elapsed < PRINT_MS) {
           paintPrint(frame.data, plate.data, paper.data, width, height, elapsed / PRINT_MS, grainCell);
         } else {
+          if (!linesStarted) {
+            linesStarted = true;
+            onLinesStart?.();
+          }
           frame.data.set(plate.data);
           const lineElapsed = elapsed - PRINT_MS;
           if (lineElapsed < ORBIT_MS) {
