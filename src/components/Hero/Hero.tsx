@@ -16,9 +16,11 @@ import portraitDesktop from "../../assets/images/hero/portrait-desktop.webp";
 import portraitDesktop2x from "../../assets/images/hero/portrait-desktop@2x.webp";
 
 import {
+  canSplitText,
   countTextLines,
   lockSplitBox,
   padSplitMasks,
+  splitPreservesLayout,
   unlockSplitBox,
   waitForFontsAndLayout,
 } from "../../lib/splitLayout";
@@ -142,8 +144,10 @@ export default function Hero() {
       reducedMotion.addEventListener("change", onMotionChange);
 
       const splitLines = (element: HTMLElement, yPercent: number) => {
+        if (!canSplitText(element)) return null;
         const naturalLines = Math.max(1, countTextLines(element));
-        const lockedHeight = element.getBoundingClientRect().height;
+        const before = element.getBoundingClientRect();
+        const lockedHeight = before.height;
 
         const createSplit = () =>
           SplitText.create(element, {
@@ -155,22 +159,28 @@ export default function Hero() {
               self.lines.forEach((line) => {
                 (line as HTMLElement).dataset.heroLine = "true";
               });
-              padSplitMasks(self.masks);
+              padSplitMasks(self.masks, "lines");
               gsap.set(self.lines, copyRevealed ? { yPercent: 0, opacity: 1 } : { yPercent, opacity: 0 });
               lockSplitBox(element, lockedHeight);
             },
           });
 
         let split = createSplit();
-        padSplitMasks(split.masks);
+        padSplitMasks(split.masks, "lines");
 
         if (split.lines.length !== naturalLines) {
           split.revert();
           split = createSplit();
-          padSplitMasks(split.masks);
+          padSplitMasks(split.masks, "lines");
         }
 
-        lockSplitBox(element, Math.max(lockedHeight, element.getBoundingClientRect().height));
+        if (!splitPreservesLayout(element, before, naturalLines, split.lines.length)) {
+          split.revert();
+          unlockSplitBox(element);
+          return null;
+        }
+
+        lockSplitBox(element, lockedHeight);
         splits.push(trackHeroSplit(split));
         return split;
       };
@@ -232,16 +242,26 @@ export default function Hero() {
               gsap.set([title, description], { opacity: 1 });
               section.dataset.copy = "in";
 
-              const copyTween = gsap
-                .timeline()
-                .to(titleSplit.lines, {
+              const copyTween = gsap.timeline();
+              if (titleSplit) {
+                copyTween.to(titleSplit.lines, {
                   yPercent: 0,
                   opacity: 1,
                   duration: 0.9,
                   stagger: 0.1,
                   ease: "power3.out",
-                })
-                .to(
+                });
+              } else {
+                gsap.set(title, { y: 16, opacity: 0 });
+                copyTween.to(title, {
+                  y: 0,
+                  opacity: 1,
+                  duration: 0.9,
+                  ease: "power3.out",
+                });
+              }
+              if (descriptionSplit) {
+                copyTween.to(
                   descriptionSplit.lines,
                   {
                     yPercent: 0,
@@ -252,11 +272,19 @@ export default function Hero() {
                   },
                   0.12,
                 );
+              } else {
+                gsap.set(description, { y: 14, opacity: 0 });
+                copyTween.to(
+                  description,
+                  { y: 0, opacity: 1, duration: 0.82, ease: "power3.out" },
+                  0.12,
+                );
+              }
 
               await tweenDone(copyTween, abort.signal);
               copyRevealed = true;
-              revertHeroSplit(titleSplit);
-              revertHeroSplit(descriptionSplit);
+              if (titleSplit) revertHeroSplit(titleSplit);
+              if (descriptionSplit) revertHeroSplit(descriptionSplit);
               unlockCopy();
               gsap.set([title, description], { opacity: 1, clearProps: "transform" });
               if (!abort.signal.aborted && !finished) section.dataset.lines = "drawing";

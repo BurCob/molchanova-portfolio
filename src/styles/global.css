@@ -97,7 +97,17 @@ main > section {
 }
 
 .hero-line-mask,
-.reveal-line-mask,
-.reveal-word-mask {
+.reveal-line-mask {
+  display: block;
+  width: 100%;
   overflow: clip;
+}
+
+.reveal-word-mask,
+.hero-line .reveal-word-mask {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  overflow: clip;
+  vertical-align: top;
 }
