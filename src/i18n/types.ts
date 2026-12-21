@@ -123,6 +123,9 @@ export interface Messages {
     contactRequired: string;
     submit: string;
     success: string;
+    successTitle: string;
+    successBody: string;
+    successClose: string;
     error: string;
   };
   footer: {

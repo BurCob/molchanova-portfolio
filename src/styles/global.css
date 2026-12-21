@@ -90,15 +90,22 @@ main > section {
   scroll-margin-top: 96px;
 }
 
+/* Keep split lines/words on the same baseline as the unsplit text.
+   Extra padding on the inner line/word boxes shifted glyphs down during
+   the reveal and snapped them back up when SplitText reverted. Masks
+   already pad and clip for descenders, so the inner units stay unpadded. */
 .reveal-line,
 .reveal-word,
 .hero-line {
-  padding-block: 0.04em 0.08em;
+  padding: 0;
 }
 
 .hero-line-mask,
 .reveal-line-mask {
-  display: block;
+  /* inline-block keeps line masks full-width without collapsing the negative
+     margins that offset descender padding. Collapsed block margins shifted
+     later lines down during the reveal and snapped them up on revert. */
+  display: inline-block;
   width: 100%;
   overflow: clip;
 }

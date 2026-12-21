@@ -208,7 +208,11 @@ export const uk: Messages = {
     contactPlaceholder: "Email або @username у Telegram",
     contactRequired: "Вкажіть email або Telegram, щоб я могла відповісти.",
     submit: "Надіслати запит",
-    success: "Дякую! Напишіть мені на email або в Telegram — так я точно отримаю ваш запит.",
+    success: "Дякую! Запит отримано",
+    successTitle: "Дякую! Запит отримано",
+    successBody:
+      "Я перегляну ваш запит і відповім найближчим часом. Якщо зручніше, можете також написати мені на email або в Telegram.",
+    successClose: "Закрити",
     error: "Не вдалося надіслати форму. Напишіть, будь ласка, на email або в Telegram.",
   },
   footer: {

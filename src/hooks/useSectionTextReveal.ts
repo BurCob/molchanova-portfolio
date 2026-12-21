@@ -26,8 +26,9 @@ export function useSectionTextReveal(
 
       hideSectionRevealTargets(section);
 
+      const abort = new AbortController();
       let cancelled = false;
-      void runPreset(section, preset, sectionId).then((cleanup) => {
+      void runPreset(section, preset, sectionId, abort.signal).then((cleanup) => {
         if (cancelled) {
           cleanup();
           return;
@@ -37,6 +38,7 @@ export function useSectionTextReveal(
 
       return () => {
         cancelled = true;
+        abort.abort();
         cleanupRef.current?.();
         cleanupRef.current = undefined;
       };

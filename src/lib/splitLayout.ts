@@ -44,7 +44,10 @@ export function padSplitMasks(
     if (resolved === "lines") {
       // Keep each line mask as wide as the original line box. Extra inline
       // padding would shrink the content width and can wrap a line into an extra row.
-      element.style.display = "block";
+      // inline-block prevents adjacent masks from collapsing the negative
+      // margins that cancel descender padding, which otherwise drops later
+      // lines and snaps them back up when SplitText reverts.
+      element.style.display = "inline-block";
       element.style.width = "100%";
       return;
     }
