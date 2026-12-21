@@ -60,7 +60,7 @@ Mobile hero (`390×844`):
 
 Motion is built with **GSAP**, **SplitText**, and **ScrollTrigger**.
 
-1. **Hero print reveal.** On first visit, the portrait is drawn onto a canvas with a print-grain sequence. The `MOLCHANOVA` wordmark splits into characters on tablet/desktop and lines on mobile. Headline and description then reveal by line, followed by the two hero actions.
+1. **Hero print reveal.** On first visit, the portrait is drawn onto a canvas with a print-grain sequence. The `MOLCHANOVA` wordmark splits into characters on tablet/desktop and slides in on mobile. On tablet and desktop the headline and description reveal by line as the print clears, then the two hero actions appear. On mobile the entrance follows the stacked layout: wordmark, then headline and description, then the portrait, then the actions.
 2. **Section presets.** `useSectionTextReveal` runs one editorial preset per section:
    - `editorial-words` — projects
    - `editorial-sweep` — services

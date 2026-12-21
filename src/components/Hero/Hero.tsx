@@ -190,10 +190,10 @@ export default function Hero() {
           await waitForFontsAndLayout();
           if (abort.signal.aborted || finished) return;
 
-          const desktopWordmark = window.matchMedia("(min-width: 768px)").matches;
+          const desktopLayout = window.matchMedia("(min-width: 768px)").matches;
           section.dataset.wordmark = "in";
 
-          if (desktopWordmark) {
+          if (desktopLayout) {
             const chars = SplitText.create(wordmarkText, {
               type: "chars",
               mask: "chars",
@@ -291,19 +291,35 @@ export default function Hero() {
             })();
           };
 
-          await startPrintReveal(
-            canvas,
-            abort.signal,
-            () => {
-              if (!abort.signal.aborted) portrait.dataset.print = "live";
-            },
-            Promise.resolve(),
-            async () => {
-              startCopy();
-              if (copyTask) await copyTask;
-            },
-            startCopy,
-          );
+          const markPortraitLive = () => {
+            if (!abort.signal.aborted) portrait.dataset.print = "live";
+          };
+
+          if (desktopLayout) {
+            // Tablet/desktop keep the existing overlap: print starts after the
+            // wordmark, copy reveals as the print clears, then the actions.
+            await startPrintReveal(
+              canvas,
+              abort.signal,
+              markPortraitLive,
+              Promise.resolve(),
+              async () => {
+                startCopy();
+                if (copyTask) await copyTask;
+              },
+              startCopy,
+            );
+          } else {
+            // Mobile layout is h1 → copy → portrait → actions, so the entrance
+            // follows that same order. Print assets can load while copy runs.
+            startCopy();
+            await startPrintReveal(
+              canvas,
+              abort.signal,
+              markPortraitLive,
+              copyTask ?? Promise.resolve(),
+            );
+          }
 
           if (abort.signal.aborted || finished) return;
           portrait.dataset.print = "settled";
