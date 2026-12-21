@@ -256,18 +256,10 @@
   line-height: normal;
 }
 
-.error,
-.success {
+.error {
   font-size: var(--fs-hint);
   line-height: 1.4;
-}
-
-.error {
   color: var(--color-error);
-}
-
-.success {
-  color: var(--color-forest-ink);
 }
 
 @media (width < 768px) {

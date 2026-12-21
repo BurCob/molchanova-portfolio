@@ -59,10 +59,19 @@ function restingOpacity(element: HTMLElement) {
 }
 
 function showTargets(targets: HTMLElement[]) {
-  gsap.set(targets, { clearProps: "opacity,transform,filter,clipPath,visibility" });
+  // Keep a resting transform instead of clearing it. Removing the compositor
+  // layer at the end of a reveal can snap glyph anti-aliasing by a fraction of a pixel.
+  gsap.set(targets, {
+    y: 0,
+    yPercent: 0,
+    filter: "none",
+    clipPath: "none",
+    clearProps: "visibility",
+  });
   targets.forEach((target) => {
-    const resting = target.dataset.revealOpacity;
+    const resting = target.dataset.revealOpacity ?? restingOpacity(target);
     if (resting && resting !== "1") target.style.opacity = resting;
+    else target.style.removeProperty("opacity");
   });
 }
 
@@ -156,12 +165,23 @@ function hideNow(elements: HTMLElement[]) {
   gsap.set(elements, { opacity: 0 });
 }
 
+function settleSplitUnits(split: SplitText) {
+  const units = [...split.lines, ...split.words, ...split.chars].filter(
+    (unit): unit is HTMLElement => unit instanceof HTMLElement,
+  );
+  if (units.length === 0) return;
+  gsap.set(units, { y: 0, yPercent: 0, opacity: 1, filter: "none" });
+}
+
 function finishReveal(
   revealId: string,
   splits: Array<{ split: SplitText; element: HTMLElement }>,
   targets: HTMLElement[],
 ) {
-  splits.splice(0).forEach(({ split, element }) => revertPrepared(split, element));
+  splits.splice(0).forEach(({ split, element }) => {
+    settleSplitUnits(split);
+    revertPrepared(split, element);
+  });
   showTargets(targets);
   revealedSections.add(revealId);
 }
@@ -196,9 +216,13 @@ export async function runPreset(
   section: HTMLElement,
   preset: RevealPreset,
   sectionId: string,
+  signal?: AbortSignal,
 ) {
   hideSectionRevealTargets(section);
   await waitForFontsAndLayout();
+  if (signal?.aborted) {
+    return () => undefined;
+  }
   if (prefersReducedMotion()) {
     showTargets(queryAll(section, "[data-reveal-heading], [data-reveal-copy], [data-reveal-note], [data-reveal-kicker], [data-reveal-index], [data-reveal-card], [data-reveal-card-title], [data-reveal-card-copy], [data-reveal-item-title], [data-reveal-item-copy], [data-reveal-step-number], [data-reveal-step-title], [data-reveal-step-copy], [data-reveal-ink], [data-reveal-form-heading], [data-reveal-label]"));
     section.dataset.textReveal = "done";
@@ -615,9 +639,10 @@ export async function runPreset(
           stepTween.to(paragraph, { opacity: 1, y: 0, duration: 1.1, ease: "power2.out" }, 0.32);
         });
       stepTween.eventCallback("onComplete", () => {
-        [...titleSplits, ...copySplits].forEach(({ split, element }) =>
-          revertPrepared(split, element),
-        );
+        [...titleSplits, ...copySplits].forEach(({ split, element }) => {
+          settleSplitUnits(split);
+          revertPrepared(split, element);
+        });
         showTargets(
           [number, ...titles, ...copy].filter((element): element is HTMLElement =>
             Boolean(element),
@@ -655,6 +680,7 @@ export async function runPreset(
             ease: "power2.out",
             paused: true,
             onComplete: () => {
+              settleSplitUnits(split);
               revertPrepared(split, block);
               showTargets([block]);
               revealedSections.add(blockId);

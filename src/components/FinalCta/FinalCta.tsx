@@ -1,8 +1,15 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useLocale } from "../../i18n/LocaleContext";
 import { useSectionTextReveal } from "../../hooks/useSectionTextReveal";
 import Container from "../Container/Container";
 import Icon from "../Icon/Icon";
+import ThankYouDialog from "./ThankYouDialog";
 import styles from "./FinalCta.module.css";
 
 function attachedLabel(
@@ -23,6 +30,12 @@ export default function FinalCta() {
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
   const [contactError, setContactError] = useState("");
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+
+  const closeThankYou = useCallback(() => {
+    setStatus("idle");
+    submitRef.current?.focus();
+  }, []);
 
   const resizeDescription = (element: HTMLTextAreaElement) => {
     element.style.height = "auto";
@@ -48,6 +61,9 @@ export default function FinalCta() {
     }
 
     setContactError("");
+    form.reset();
+    setFileCount(0);
+    if (descriptionRef.current) resizeDescription(descriptionRef.current);
     setStatus("success");
   };
 
@@ -175,15 +191,10 @@ export default function FinalCta() {
               ) : null}
             </div>
 
-            <button type="submit" className={styles.submit}>
+            <button ref={submitRef} type="submit" className={styles.submit}>
               {copy.submit}
             </button>
 
-            {status === "success" ? (
-              <p className={styles.success} role="status">
-                {copy.success}
-              </p>
-            ) : null}
             {status === "error" ? (
               <p className={styles.error} role="alert">
                 {copy.error}
@@ -192,6 +203,14 @@ export default function FinalCta() {
           </form>
         </div>
       </Container>
+
+      <ThankYouDialog
+        open={status === "success"}
+        title={copy.successTitle}
+        body={copy.successBody}
+        closeLabel={copy.successClose}
+        onClose={closeThankYou}
+      />
     </section>
   );
 }

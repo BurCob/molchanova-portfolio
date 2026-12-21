@@ -116,7 +116,7 @@ export default function Hero() {
         gsap.set([title, description, cta, projectsLink], {
           opacity: 1,
           y: 0,
-          clearProps: "transform",
+          yPercent: 0,
         });
       };
 
@@ -200,6 +200,7 @@ export default function Hero() {
               aria: "none",
             });
             splits.push(trackHeroSplit(chars));
+            padSplitMasks(chars.masks, "chars");
             gsap.set(wordmarkReveal, { y: 0, yPercent: 0 });
             gsap.set(chars.chars, { yPercent: 110 });
             gsap.set(wordmarkText, { letterSpacing: "0.04em" });
@@ -217,6 +218,7 @@ export default function Hero() {
                 0,
               );
             await tweenDone(wordmarkTween, abort.signal);
+            gsap.set(chars.chars, { yPercent: 0 });
             gsap.set(wordmarkReveal, { y: 0, yPercent: 0 });
             revertHeroSplit(chars);
           } else {
@@ -228,6 +230,7 @@ export default function Hero() {
               ease: "power4.out",
             });
             await tweenDone(wordmarkTween, abort.signal);
+            gsap.set(wordmarkReveal, { y: 0, yPercent: 0 });
           }
 
           if (abort.signal.aborted || finished) return;
@@ -283,10 +286,16 @@ export default function Hero() {
 
               await tweenDone(copyTween, abort.signal);
               copyRevealed = true;
-              if (titleSplit) revertHeroSplit(titleSplit);
-              if (descriptionSplit) revertHeroSplit(descriptionSplit);
+              if (titleSplit) {
+                gsap.set(titleSplit.lines, { yPercent: 0, opacity: 1 });
+                revertHeroSplit(titleSplit);
+              }
+              if (descriptionSplit) {
+                gsap.set(descriptionSplit.lines, { yPercent: 0, opacity: 1 });
+                revertHeroSplit(descriptionSplit);
+              }
               unlockCopy();
-              gsap.set([title, description], { opacity: 1, clearProps: "transform" });
+              gsap.set([title, description], { opacity: 1, y: 0, yPercent: 0 });
               if (!abort.signal.aborted && !finished) section.dataset.lines = "drawing";
             })();
           };
@@ -337,7 +346,7 @@ export default function Hero() {
             finished = true;
             section.dataset.heroSettled = "true";
             revertHeroSplits();
-            gsap.set([cta, projectsLink], { clearProps: "transform" });
+            gsap.set([cta, projectsLink], { y: 0, yPercent: 0 });
           }
         } catch {
           revealAll();

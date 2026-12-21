@@ -1,0 +1,116 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background-color: rgb(30 47 41 / 0.48);
+}
+
+.dialog {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 16px;
+  width: min(100%, 440px);
+  padding: 36px 24px 28px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-button);
+  background-color: var(--color-paper);
+  color: var(--color-text);
+  box-shadow: 0 18px 40px rgb(30 47 41 / 0.18);
+}
+
+.dialog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: url("../../assets/images/textures/paper-texture.webp");
+  background-size: cover;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-min-height);
+  height: var(--control-min-height);
+  color: var(--color-forest-ink);
+}
+
+.kicker {
+  font-family: var(--font-fraunces);
+  font-size: 22px;
+  line-height: normal;
+  color: var(--color-text-pure-black);
+}
+
+.title {
+  max-width: 16ch;
+  font-family: var(--font-playfair);
+  font-size: 32px;
+  font-weight: var(--fw-regular);
+  line-height: 1.2;
+  color: var(--color-forest-ink);
+}
+
+.body {
+  font-size: var(--fs-body-medium);
+  line-height: 1.45;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  min-height: var(--button-min-height);
+  margin-block-start: 8px;
+  padding: 13px 24px;
+  border-radius: var(--radius-button);
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  font-size: var(--fs-button);
+  font-weight: var(--fw-medium);
+  line-height: normal;
+}
+
+@media (hover: hover) {
+  .close:hover {
+    color: var(--color-text-pure-black);
+  }
+
+  .action:hover {
+    background-color: var(--color-primary-hover);
+  }
+}
+
+.action:active {
+  background-color: var(--color-primary-hover);
+}
+
+@media (min-width: 768px) {
+  .dialog {
+    gap: 18px;
+    padding: 44px 40px 36px;
+  }
+
+  .title {
+    font-size: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action,
+  .close {
+    transition: none;
+  }
+}

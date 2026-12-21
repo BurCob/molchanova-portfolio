@@ -209,8 +209,11 @@ export const en: Messages = {
     contactPlaceholder: "Email or Telegram @username",
     contactRequired: "Please add an email or Telegram handle so I can reply.",
     submit: "Send request",
-    success:
-      "Thank you. Please also write to me by email or Telegram so I am sure to receive your request.",
+    success: "Thank you! Request received",
+    successTitle: "Thank you! Request received",
+    successBody:
+      "I will review your request and reply soon. If it is easier, you can also write to me by email or Telegram.",
+    successClose: "Close",
     error:
       "The form could not be sent. Please write to me by email or Telegram.",
   },
