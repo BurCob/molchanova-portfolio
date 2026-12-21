@@ -1,13 +1,38 @@
 const lockedHeights = new WeakMap<HTMLElement, string>();
 
-export function padSplitMasks(masks: ArrayLike<Element> | undefined) {
+export type SplitMaskKind = "lines" | "words" | "chars";
+
+function resolveMaskKind(element: HTMLElement, fallback: SplitMaskKind): SplitMaskKind {
+  const className = `${element.className} ${element.firstElementChild?.className ?? ""}`;
+  if (/\b[\w-]*word[\w-]*\b/.test(className)) return "words";
+  if (/\b[\w-]*char[\w-]*\b/.test(className)) return "chars";
+  if (/\b[\w-]*line[\w-]*\b/.test(className)) return "lines";
+  return fallback;
+}
+
+export function canSplitText(element: HTMLElement) {
+  const display = getComputedStyle(element).display;
+  if (display.includes("flex") || display.includes("grid")) return false;
+
+  return !Array.from(element.children).some((child) => {
+    const childDisplay = getComputedStyle(child).display;
+    return (
+      childDisplay.includes("flex") ||
+      childDisplay.includes("grid") ||
+      child.tagName === "SVG" ||
+      child.tagName === "IMG"
+    );
+  });
+}
+
+export function padSplitMasks(
+  masks: ArrayLike<Element> | undefined,
+  kind: SplitMaskKind = "lines",
+) {
   if (!masks) return;
   Array.from(masks).forEach((mask) => {
     const element = mask as HTMLElement;
-    // Keep each mask as wide as the original line box. Extra inline padding
-    // would shrink the content width and can wrap a line into an extra row.
-    element.style.display = "block";
-    element.style.width = "100%";
+    const resolved = resolveMaskKind(element, kind);
     element.style.boxSizing = "border-box";
     element.style.verticalAlign = "top";
     element.style.paddingBlock = "0.16em 0.28em";
@@ -15,7 +40,49 @@ export function padSplitMasks(masks: ArrayLike<Element> | undefined) {
     element.style.paddingInline = "0";
     element.style.marginInline = "0";
     element.style.overflow = "clip";
+
+    if (resolved === "lines") {
+      // Keep each line mask as wide as the original line box. Extra inline
+      // padding would shrink the content width and can wrap a line into an extra row.
+      element.style.display = "block";
+      element.style.width = "100%";
+      return;
+    }
+
+    // Word and char masks must stay in the inline flow. Forcing block/100%
+    // width stacks each unit into a column until SplitText reverts.
+    element.style.display = "inline-block";
+    element.style.width = "auto";
+    element.style.maxWidth = "100%";
   });
+}
+
+export function splitPreservesLayout(
+  element: HTMLElement,
+  before: DOMRect,
+  naturalLines: number,
+  splitLineCount?: number,
+) {
+  const after = element.getBoundingClientRect();
+  const afterLines = Math.max(1, countTextLines(element));
+  if (Math.abs(after.width - before.width) > 1) return false;
+  if (afterLines !== naturalLines) return false;
+  if (splitLineCount !== undefined && splitLineCount !== naturalLines) return false;
+  return !wordMasksAreStacked(element, naturalLines);
+}
+
+function wordMasksAreStacked(element: HTMLElement, naturalLines: number) {
+  const masks = Array.from(element.querySelectorAll<HTMLElement>(".reveal-word-mask"));
+  if (masks.length < 2) return false;
+  const tops = masks
+    .map((mask) => mask.getBoundingClientRect().top)
+    .sort((a, b) => a - b);
+  const rows: number[] = [];
+  for (const top of tops) {
+    const last = rows.at(-1);
+    if (last === undefined || top - last > 8) rows.push(top);
+  }
+  return rows.length > naturalLines;
 }
 
 export function lockSplitBox(element: HTMLElement, height?: number) {

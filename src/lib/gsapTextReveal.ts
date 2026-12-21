@@ -3,8 +3,11 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { useGSAP } from "@gsap/react";
 import {
+  canSplitText,
+  countTextLines,
   lockSplitBox,
   padSplitMasks,
+  splitPreservesLayout,
   unlockSplitBox,
   unlockSplitBoxes,
   waitForFontsAndLayout,
@@ -101,7 +104,9 @@ function releaseSplit(element: HTMLElement) {
 }
 
 function splitLines(element: HTMLElement) {
-  const height = element.getBoundingClientRect().height;
+  if (!canSplitText(element)) return null;
+  const before = element.getBoundingClientRect();
+  const naturalLines = Math.max(1, countTextLines(element));
   const split = trackSplit(
     SplitText.create(element, {
       type: "lines",
@@ -109,13 +114,19 @@ function splitLines(element: HTMLElement) {
       linesClass: "reveal-line",
     }),
   );
-  padSplitMasks(split.masks);
-  prepareSplit(element, height);
+  padSplitMasks(split.masks, "lines");
+  if (!splitPreservesLayout(element, before, naturalLines, split.lines.length)) {
+    revertSplit(split);
+    return null;
+  }
+  prepareSplit(element, before.height);
   return split;
 }
 
 function splitWords(element: HTMLElement) {
-  const height = element.getBoundingClientRect().height;
+  if (!canSplitText(element)) return null;
+  const before = element.getBoundingClientRect();
+  const naturalLines = Math.max(1, countTextLines(element));
   const split = trackSplit(
     SplitText.create(element, {
       type: "words",
@@ -123,8 +134,12 @@ function splitWords(element: HTMLElement) {
       wordsClass: "reveal-word",
     }),
   );
-  padSplitMasks(split.masks);
-  prepareSplit(element, height);
+  padSplitMasks(split.masks, "words");
+  if (!splitPreservesLayout(element, before, naturalLines)) {
+    revertSplit(split);
+    return null;
+  }
+  prepareSplit(element, before.height);
   return split;
 }
 
@@ -196,6 +211,7 @@ export async function runPreset(
   const targets: HTMLElement[] = [];
   const introTargets: HTMLElement[] = [];
   const triggers: ScrollTrigger[] = [];
+  const cardTimelines: gsap.core.Timeline[] = [];
 
   const remember = (elements: HTMLElement[]) => {
     targets.push(...elements);
@@ -231,13 +247,14 @@ export async function runPreset(
     if (revealedSections.has(introId)) {
       showTargets([heading, copy].filter((element): element is HTMLElement => Boolean(element)));
     } else {
-      if (heading) gsap.set(heading, { opacity: 1 });
-      if (copy) gsap.set(copy, { opacity: 0, y: 18 });
-
       const headingSplit = heading ? splitWords(heading) : null;
       if (headingSplit) {
+        if (heading) gsap.set(heading, { opacity: 1 });
         gsap.set(headingSplit.words, { yPercent: 110, opacity: 0, filter: "blur(4px)" });
+      } else if (heading) {
+        gsap.set(heading, { opacity: 0, y: 16 });
       }
+      if (copy) gsap.set(copy, { opacity: 0, y: 18 });
 
       const intro = gsap.timeline({ paused: true });
       if (headingSplit) {
@@ -249,6 +266,8 @@ export async function runPreset(
           stagger: 0.11,
           ease: "power3.out",
         });
+      } else if (heading) {
+        intro.to(heading, { opacity: 1, y: 0, duration: 1.1, ease: "power2.out" });
       }
       if (copy) {
         intro.to(copy, { opacity: 1, y: 0, duration: 1.1, ease: "power2.out" }, 0.28);
@@ -262,6 +281,7 @@ export async function runPreset(
     }
 
     const startedCards = new Set<HTMLElement>();
+    let nextCardStartAt = 0;
 
     const revealCard = (card: HTMLElement, index: number, staggerIndex: number) => {
       const cardId = `${sectionId}:card:${index}`;
@@ -280,37 +300,26 @@ export async function runPreset(
 
       const title = card.querySelector<HTMLElement>("[data-reveal-card-title]");
       const description = card.querySelector<HTMLElement>("[data-reveal-card-copy]");
-      const cardSplits = [title, description]
-        .filter((element): element is HTMLElement => Boolean(element))
-        .map((element) => ({ split: splitLines(element), element }));
-      cardSplits.forEach(({ split }) => gsap.set(split.lines, { yPercent: 110 }));
       if (title) gsap.set(title, { opacity: 1 });
       if (description) gsap.set(description, { opacity: 1 });
       gsap.set(card, { opacity: 0 });
       if (surface) gsap.set(surface, { translate: "0 18px" });
 
-      const delay = staggerIndex * 0.1;
+      const now = performance.now();
+      const scheduledStart = Math.max(now + staggerIndex * 1000, nextCardStartAt);
+      nextCardStartAt = scheduledStart + 1000;
+      const delay = Math.max(0, (scheduledStart - now) / 1000);
       const cardTween = gsap.timeline({ delay });
-      cardTween.to(card, { opacity: 1, duration: 0.46, ease: "power2.out" }, 0);
+      cardTimelines.push(cardTween);
+      cardTween.to(card, { opacity: 1, duration: 0.85, ease: "power2.out" }, 0);
       if (surface) {
         cardTween.to(
           surface,
-          { translate: "0 0px", duration: 0.5, ease: "power3.out" },
+          { translate: "0 0px", duration: 0.9, ease: "power3.out" },
           0,
         );
       }
-      cardTween.to(
-        cardSplits.flatMap(({ split }) => split.lines),
-        {
-          yPercent: 0,
-          duration: 0.68,
-          stagger: 0.05,
-          ease: "power3.out",
-        },
-        0.04,
-      );
       cardTween.eventCallback("onComplete", () => {
-        cardSplits.forEach(({ split, element }) => revertPrepared(split, element));
         showTargets(
           [title, description].filter((element): element is HTMLElement =>
             Boolean(element),
@@ -320,7 +329,6 @@ export async function runPreset(
         if (surface) gsap.set(surface, { clearProps: "translate" });
         revealedSections.add(cardId);
       });
-      splits.push(...cardSplits);
     };
 
     const revealVisibleOrPassedCards = () => {
@@ -382,8 +390,10 @@ export async function runPreset(
       const headingSplit = heading ? splitWords(heading) : null;
       if (headingSplit) {
         gsap.set(headingSplit.words, { yPercent: 88, opacity: 0 });
+        if (heading) gsap.set(heading, { opacity: 1 });
+      } else if (heading) {
+        gsap.set(heading, { opacity: 0, y: 16 });
       }
-      if (heading) gsap.set(heading, { opacity: 1 });
       if (copy) gsap.set(copy, { opacity: 0, y: 16 });
       if (kicker) gsap.set(kicker, { opacity: 0, y: 20 });
 
@@ -401,6 +411,12 @@ export async function runPreset(
             stagger: 0.09,
             ease: "expo.out",
           },
+          kicker ? 0.08 : 0,
+        );
+      } else if (heading) {
+        intro.to(
+          heading,
+          { opacity: 1, y: 0, duration: 1.15, ease: "power2.out" },
           kicker ? 0.08 : 0,
         );
       }
@@ -502,7 +518,7 @@ export async function runPreset(
     } else {
       const headingSplit = heading ? splitLines(heading) : null;
       if (headingSplit) gsap.set(headingSplit.lines, { yPercent: 110 });
-      if (heading) gsap.set(heading, { opacity: 1 });
+      if (heading) gsap.set(heading, { opacity: headingSplit ? 1 : 0, y: headingSplit ? 0 : 16 });
       const intro = gsap.timeline({ paused: true });
       if (headingSplit) {
         intro.to(headingSplit.lines, {
@@ -511,6 +527,8 @@ export async function runPreset(
           stagger: 0.12,
           ease: "power3.out",
         });
+      } else if (heading) {
+        intro.to(heading, { opacity: 1, y: 0, duration: 1.15, ease: "power2.out" });
       }
       play(
         intro,
@@ -534,16 +552,33 @@ export async function runPreset(
       const titles = queryAll(step, "[data-reveal-step-title]");
       const copy = queryAll(step, "[data-reveal-step-copy]");
       if (number) gsap.set(number, { yPercent: 110, opacity: 0 });
-      const titleSplits = titles.map((title) => ({ split: splitLines(title), element: title }));
-      const copySplits = copy.map((paragraph) => ({
-        split: splitLines(paragraph),
-        element: paragraph,
-      }));
+      const titleSplits = titles
+        .map((title) => {
+          const split = splitLines(title);
+          return split ? { split, element: title } : null;
+        })
+        .filter((entry): entry is { split: SplitText; element: HTMLElement } => Boolean(entry));
+      const copySplits = copy
+        .map((paragraph) => {
+          const split = splitLines(paragraph);
+          return split ? { split, element: paragraph } : null;
+        })
+        .filter((entry): entry is { split: SplitText; element: HTMLElement } => Boolean(entry));
       [...titleSplits, ...copySplits].forEach(({ split }) =>
         gsap.set(split.lines, { yPercent: 110 }),
       );
-      titles.forEach((title) => gsap.set(title, { opacity: 1 }));
-      copy.forEach((paragraph) => gsap.set(paragraph, { opacity: 1 }));
+      titles.forEach((title) =>
+        gsap.set(title, {
+          opacity: titleSplits.some((entry) => entry.element === title) ? 1 : 0,
+          y: titleSplits.some((entry) => entry.element === title) ? 0 : 14,
+        }),
+      );
+      copy.forEach((paragraph) =>
+        gsap.set(paragraph, {
+          opacity: copySplits.some((entry) => entry.element === paragraph) ? 1 : 0,
+          y: copySplits.some((entry) => entry.element === paragraph) ? 0 : 14,
+        }),
+      );
       const stepTween = gsap.timeline({ paused: true });
       if (number) {
         stepTween.to(number, {
@@ -553,16 +588,32 @@ export async function runPreset(
           ease: "power3.out",
         });
       }
-      stepTween.to(
-        titleSplits.flatMap(({ split }) => split.lines),
-        { yPercent: 0, duration: 1.2, stagger: 0.1, ease: "power3.out" },
-        0.16,
-      );
-      stepTween.to(
-        copySplits.flatMap(({ split }) => split.lines),
-        { yPercent: 0, duration: 1.15, stagger: 0.09, ease: "power2.out" },
-        0.32,
-      );
+      const stepTitleLines = titleSplits.flatMap(({ split }) => split.lines);
+      if (stepTitleLines.length > 0) {
+        stepTween.to(
+          stepTitleLines,
+          { yPercent: 0, duration: 1.2, stagger: 0.1, ease: "power3.out" },
+          0.16,
+        );
+      }
+      titles
+        .filter((title) => !titleSplits.some((entry) => entry.element === title))
+        .forEach((title) => {
+          stepTween.to(title, { opacity: 1, y: 0, duration: 1.1, ease: "power2.out" }, 0.16);
+        });
+      const stepCopyLines = copySplits.flatMap(({ split }) => split.lines);
+      if (stepCopyLines.length > 0) {
+        stepTween.to(
+          stepCopyLines,
+          { yPercent: 0, duration: 1.15, stagger: 0.09, ease: "power2.out" },
+          0.32,
+        );
+      }
+      copy
+        .filter((paragraph) => !copySplits.some((entry) => entry.element === paragraph))
+        .forEach((paragraph) => {
+          stepTween.to(paragraph, { opacity: 1, y: 0, duration: 1.1, ease: "power2.out" }, 0.32);
+        });
       stepTween.eventCallback("onComplete", () => {
         [...titleSplits, ...copySplits].forEach(({ split, element }) =>
           revertPrepared(split, element),
@@ -589,26 +640,46 @@ export async function runPreset(
       }
       const split = splitLines(block);
       const resting = restingOpacity(block);
-      gsap.set(block, { opacity: resting });
-      gsap.set(split.lines, { y: 22, opacity: 0 });
-      const tween = gsap.to(split.lines, {
-        y: 0,
-        opacity: 1,
-        duration: 1.25,
-        stagger: 0.12,
-        ease: "power2.out",
-        paused: true,
-        onComplete: () => {
-          revertPrepared(split, block);
-          showTargets([block]);
-          revealedSections.add(blockId);
-          revealedSections.add(introId);
-          if (index === blocks.length - 1) {
-            section.dataset.textReveal = "done";
-          }
-        },
-      });
-      splits.push({ split, element: block });
+      if (split) {
+        gsap.set(block, { opacity: resting });
+        gsap.set(split.lines, { y: 22, opacity: 0 });
+      } else {
+        gsap.set(block, { opacity: 0, y: 18 });
+      }
+      const tween = split
+        ? gsap.to(split.lines, {
+            y: 0,
+            opacity: 1,
+            duration: 1.25,
+            stagger: 0.12,
+            ease: "power2.out",
+            paused: true,
+            onComplete: () => {
+              revertPrepared(split, block);
+              showTargets([block]);
+              revealedSections.add(blockId);
+              revealedSections.add(introId);
+              if (index === blocks.length - 1) {
+                section.dataset.textReveal = "done";
+              }
+            },
+          })
+        : gsap.to(block, {
+            y: 0,
+            opacity: Number(resting),
+            duration: 1.15,
+            ease: "power2.out",
+            paused: true,
+            onComplete: () => {
+              showTargets([block]);
+              revealedSections.add(blockId);
+              revealedSections.add(introId);
+              if (index === blocks.length - 1) {
+                section.dataset.textReveal = "done";
+              }
+            },
+          });
+      if (split) splits.push({ split, element: block });
       triggers.push(createOnceTrigger(block, "top 84%", () => tween.play()));
     });
     if (blocks.length === 0) {
@@ -640,8 +711,10 @@ export async function runPreset(
     const formSplit = formHeading ? splitLines(formHeading) : null;
     if (headingSplit) gsap.set(headingSplit.lines, { yPercent: 115 });
     if (formSplit) gsap.set(formSplit.lines, { yPercent: 110 });
-    if (heading) gsap.set(heading, { opacity: 1 });
-    if (formHeading) gsap.set(formHeading, { opacity: 1 });
+    if (heading) gsap.set(heading, { opacity: headingSplit ? 1 : 0, y: headingSplit ? 0 : 16 });
+    if (formHeading) {
+      gsap.set(formHeading, { opacity: formSplit ? 1 : 0, y: formSplit ? 0 : 14 });
+    }
     if (copy) gsap.set(copy, { opacity: 0, y: 18 });
     labels.forEach((label) => gsap.set(label, { opacity: 0, y: 12 }));
 
@@ -659,6 +732,8 @@ export async function runPreset(
       if (last) {
         intro.to(last, { yPercent: 0, duration: 1.25, ease: "expo.out" }, "+=0.16");
       }
+    } else if (heading) {
+      intro.to(heading, { opacity: 1, y: 0, duration: 1.2, ease: "power2.out" });
     }
     if (copy) {
       intro.to(copy, { opacity: 1, y: 0, duration: 1.15, ease: "power2.out" }, 0.28);
@@ -669,6 +744,8 @@ export async function runPreset(
         { yPercent: 0, duration: 1.2, stagger: 0.1, ease: "power3.out" },
         0.22,
       );
+    } else if (formHeading) {
+      intro.to(formHeading, { opacity: 1, y: 0, duration: 1.1, ease: "power2.out" }, 0.22);
     }
     play(
       intro,
@@ -704,6 +781,7 @@ export async function runPreset(
 
   return () => {
     triggers.forEach((trigger) => trigger.kill());
+    cardTimelines.forEach((timeline) => timeline.kill());
     splits.splice(0).forEach(({ split, element }) => revertPrepared(split, element));
     showTargets(targets);
   };
