@@ -103,6 +103,7 @@ The prerendered HTML remains readable without JavaScript. A small head script en
 
 ```text
 .
+├── api/contact.js            # Serverless contact → CRM webhook
 ├── docs/images/              # README screenshots
 ├── public/                   # og.png, favicon, icons
 ├── scripts/
@@ -130,7 +131,7 @@ The prerendered HTML remains readable without JavaScript. A small head script en
 | Bundler | Vite 8 |
 | Motion | GSAP, SplitText, ScrollTrigger, `@gsap/react` |
 | Fonts | Manrope, Inter, Playfair Display, Fraunces (variable) |
-| Hosting | Vercel static output |
+| Hosting | Vercel static output + `/api/contact` serverless function |
 | Quality | ESLint, `tsc -b` |
 
 ## Local development
@@ -153,6 +154,26 @@ npm run preview
 Optional: regenerate the social image and icons with `npm run generate:seo-assets` (requires Chrome and ffmpeg). Production builds use the committed files in `public/`.
 
 Set `SITE_URL` at build time only if the canonical origin needs to differ from `https://molchanova.burcob.online`.
+
+## Contact form and CRM
+
+The enquiry form posts JSON to the Vercel serverless function at `/api/contact`. That function validates the submission and forwards it server-to-server to the BurCob Workspace CRM inbound webhook.
+
+Set these environment variables in Vercel (and in a local `.env` file if you run the function yourself). They must stay server-side: do not prefix them with `VITE_`, and do not commit real values.
+
+| Variable | Purpose |
+| --- | --- |
+| `CRM_WEBHOOK_URL` | CRM inbound URL, for example `https://kanban.burcob.online/api/crm/inbound/{sourceId}` |
+| `CRM_WEBHOOK_TOKEN` | Bearer token sent as `Authorization: Bearer …` |
+| `CONTACT_ALLOWED_ORIGINS` | Optional comma-separated extra origins allowed to submit the form |
+
+`/api/*` is served by Vercel Functions and is not rewritten to `index.html`. Production submissions are accepted from `https://molchanova.burcob.online` and `https://molchanova-portfolio*.vercel.app`.
+
+```bash
+npm run verify:contact-api
+```
+
+This starts a mock CRM server and checks mapping, origin checks, honeypot handling, and secret redaction.
 
 ## Credits
 

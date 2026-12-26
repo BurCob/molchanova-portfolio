@@ -146,7 +146,53 @@ function seoPlugin(): Plugin {
   }
 }
 
+function contactApiPlugin(): Plugin {
+  const attach = (server: {
+    middlewares: {
+      use: (
+        handler: (
+          req: { url?: string },
+          res: unknown,
+          next: () => void,
+        ) => void,
+      ) => void
+    }
+  }) => {
+    server.middlewares.use((req, res, next) => {
+      const url = req.url?.split("?")[0]
+      if (url !== "/api/contact") {
+        next()
+        return
+      }
+
+      void import("./api/contact.js")
+        .then(({ default: handler }) =>
+          handler(
+            req as Parameters<typeof handler>[0],
+            res as Parameters<typeof handler>[1],
+          ),
+        )
+        .catch(() => {
+          const response = res as {
+            statusCode: number
+            setHeader: (name: string, value: string) => void
+            end: (body: string) => void
+          }
+          response.statusCode = 500
+          response.setHeader("Content-Type", "application/json; charset=utf-8")
+          response.end(JSON.stringify({ ok: false }))
+        })
+    })
+  }
+
+  return {
+    name: "contact-api",
+    configureServer: attach,
+    configurePreviewServer: attach,
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), seoPlugin()],
+  plugins: [react(), seoPlugin(), contactApiPlugin()],
 })

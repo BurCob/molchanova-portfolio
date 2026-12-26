@@ -122,6 +122,7 @@ export interface Messages {
     contactPlaceholder: string;
     contactRequired: string;
     submit: string;
+    submitting: string;
     success: string;
     successTitle: string;
     successBody: string;

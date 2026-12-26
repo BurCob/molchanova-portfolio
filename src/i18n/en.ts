@@ -209,6 +209,7 @@ export const en: Messages = {
     contactPlaceholder: "Email or Telegram @username",
     contactRequired: "Please add an email or Telegram handle so I can reply.",
     submit: "Send request",
+    submitting: "Sending…",
     success: "Thank you! Request received",
     successTitle: "Thank you! Request received",
     successBody:
