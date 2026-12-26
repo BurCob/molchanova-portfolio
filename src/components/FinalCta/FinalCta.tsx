@@ -27,10 +27,13 @@ export default function FinalCta() {
   const sectionRef = useRef<HTMLElement>(null);
   useSectionTextReveal(sectionRef, "editorial-display", "contact");
   const [fileCount, setFileCount] = useState(0);
-  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+  const [status, setStatus] = useState<
+    "idle" | "submitting" | "success" | "error"
+  >("idle");
   const [contactError, setContactError] = useState("");
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
+  const submitting = status === "submitting";
 
   const closeThankYou = useCallback(() => {
     setStatus("idle");
@@ -46,8 +49,10 @@ export default function FinalCta() {
     if (descriptionRef.current) resizeDescription(descriptionRef.current);
   }, [locale]);
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting) return;
+
     const form = event.currentTarget;
     const contact = form.elements.namedItem("contact");
     const value =
@@ -60,11 +65,53 @@ export default function FinalCta() {
       return;
     }
 
+    const descriptionField = form.elements.namedItem("description");
+    const description =
+      descriptionField instanceof HTMLTextAreaElement
+        ? descriptionField.value.trim()
+        : "";
+    const honeypotField = form.elements.namedItem("website");
+    const website =
+      honeypotField instanceof HTMLInputElement ? honeypotField.value : "";
+    const projectType = Array.from(
+      form.querySelectorAll<HTMLInputElement>('input[name="projectType"]:checked'),
+    ).map((input) => input.value);
+    const attachmentsField = form.elements.namedItem("attachments");
+    const attachments =
+      attachmentsField instanceof HTMLInputElement && attachmentsField.files
+        ? Array.from(attachmentsField.files).map((file) => file.name)
+        : [];
+
     setContactError("");
-    form.reset();
-    setFileCount(0);
-    if (descriptionRef.current) resizeDescription(descriptionRef.current);
-    setStatus("success");
+    setStatus("submitting");
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contact: value,
+          description,
+          projectType,
+          attachments,
+          locale,
+          pageUrl: window.location.href,
+          website,
+        }),
+      });
+
+      if (!response.ok) {
+        setStatus("error");
+        return;
+      }
+
+      form.reset();
+      setFileCount(0);
+      if (descriptionRef.current) resizeDescription(descriptionRef.current);
+      setStatus("success");
+    } catch {
+      setStatus("error");
+    }
   };
 
   return (
@@ -111,7 +158,18 @@ export default function FinalCta() {
             aria-labelledby="enquiry-title"
             onSubmit={onSubmit}
             noValidate
+            aria-busy={submitting}
           >
+            <div className={styles.honeypot} aria-hidden="true">
+              <label htmlFor="company-website">Website</label>
+              <input
+                id="company-website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+              />
+            </div>
             <h3 id="enquiry-title" className={styles.formTitle} data-reveal-form-heading="">
               {copy.formTitle}
             </h3>
@@ -191,8 +249,13 @@ export default function FinalCta() {
               ) : null}
             </div>
 
-            <button ref={submitRef} type="submit" className={styles.submit}>
-              {copy.submit}
+            <button
+              ref={submitRef}
+              type="submit"
+              className={styles.submit}
+              disabled={submitting}
+            >
+              {submitting ? copy.submitting : copy.submit}
             </button>
 
             {status === "error" ? (

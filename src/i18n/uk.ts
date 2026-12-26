@@ -208,6 +208,7 @@ export const uk: Messages = {
     contactPlaceholder: "Email або @username у Telegram",
     contactRequired: "Вкажіть email або Telegram, щоб я могла відповісти.",
     submit: "Надіслати запит",
+    submitting: "Надсилання…",
     success: "Дякую! Запит отримано",
     successTitle: "Дякую! Запит отримано",
     successBody:
