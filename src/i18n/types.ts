@@ -99,6 +99,7 @@ export interface Messages {
     bio: string;
     goal: string;
     linksLabel: string;
+    resumeLabel: string;
     portraitAlt: string;
     principlesTitle: string;
     principles: readonly PrincipleCopy[];

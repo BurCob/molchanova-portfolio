@@ -125,7 +125,7 @@
   }
 
   .links {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
 
   .portrait {
@@ -149,6 +149,7 @@
   }
 
   .copy {
+    grid-template-columns: minmax(0, 1fr);
     row-gap: 0;
   }
 
@@ -166,10 +167,14 @@
   }
 
   .goal {
+    max-width: min(432px, 100%);
     margin-block-start: 83px;
   }
 
   .links {
+    flex-wrap: nowrap;
+    width: max-content;
+    max-width: none;
     gap: 12px;
     margin-block-start: 51px;
     font-size: var(--fs-body-small);
@@ -217,5 +222,20 @@
   .principle + .principle {
     margin-block-start: 14px;
     padding-block-start: 14px;
+  }
+}
+
+@media (1200px <= width < 1400px) {
+  :global(html[lang="uk"]) .links {
+    margin-block-start: calc(51px + max(0px, (100vw - 1230px) * 0.32));
+  }
+}
+
+@media (min-width: 1400px) {
+  .container {
+    grid-template-columns: minmax(0, 492fr) 16fr minmax(0, 414fr) 24fr minmax(
+        0,
+        366fr
+      );
   }
 }

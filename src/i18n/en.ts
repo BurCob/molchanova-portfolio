@@ -158,6 +158,7 @@ export const en: Messages = {
     bio: "What I love most in design is searching for ideas and unexpected visual solutions. I enjoy turning them into cohesive interfaces, where a distinctive aesthetic is backed by thoughtful logic.",
     goal: "My goal is to create digital products that feel good to use and that people want to return to.",
     linksLabel: "Professional links",
+    resumeLabel: "View CV",
     portraitAlt: "Black-and-white portrait of Tetiana Molchanova",
     principlesTitle: "My principles",
     principles: [
