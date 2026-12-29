@@ -9,17 +9,23 @@ import styles from "./About.module.css";
 
 const links = [
   {
-    label: "View CV",
+    id: "resume",
     href: "https://drive.google.com/file/d/1L6LR_o4--l8FTn_dBJDImRNJ08MwYDag/view?usp=sharing",
   },
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/tetiana-m/" },
-  { label: "Behance", href: "https://www.behance.net/tetiana-m" },
-];
+  { id: "linkedin", href: "https://www.linkedin.com/in/tetiana-m/" },
+  { id: "behance", href: "https://www.behance.net/tetiana-m" },
+] as const;
 
 export default function About() {
   const { messages } = useLocale();
   const sectionRef = useRef<HTMLElement>(null);
   useSectionTextReveal(sectionRef, "editorial-ink", "about");
+
+  const linkLabels = {
+    resume: messages.about.resumeLabel,
+    linkedin: "LinkedIn",
+    behance: "Behance",
+  } as const;
 
   return (
     <section id="about" aria-labelledby="about-title" ref={sectionRef}>
@@ -47,15 +53,15 @@ export default function About() {
             role="list"
             aria-label={messages.about.linksLabel}
           >
-            {links.map(({ label, href }) => (
-              <li key={label}>
+            {links.map(({ id, href }) => (
+              <li key={id}>
                 <a
                   href={href}
                   className={styles.link}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {label}
+                  {linkLabels[id]}
                   <Icon
                     name="arrow-up-right"
                     className={styles.linkIcon}
